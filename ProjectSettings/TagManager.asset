@@ -41,6 +41,9 @@ TagManager:
   - name: Default
     uniqueID: 0
     locked: 0
+  - name: CompletenessBar
+    uniqueID: 2599434271
+    locked: 0
   - name: BackTask
     uniqueID: 197958787
     locked: 0
