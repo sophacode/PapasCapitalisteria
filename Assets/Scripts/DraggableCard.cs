@@ -23,11 +23,18 @@ public class DraggableCard : MonoBehaviour, IBeginDragHandler, IDragHandler, IEn
     private Quaternion originalLocalRotation;
     private int originalSiblingIndex;
 
+    public bool IsBeingDragged { get; private set; }
+
     private void Awake()
     {
         rectTransform = GetComponent<RectTransform>();
         canvasGroup = GetComponent<CanvasGroup>();
         canvas = GetComponentInParent<Canvas>();
+        CacheHomeState();
+    }
+
+    private void CacheHomeState()
+    {
         homeParent = rectTransform.parent;
         homeAnchoredPosition = rectTransform.anchoredPosition;
         homeAnchorMin = rectTransform.anchorMin;
@@ -41,6 +48,7 @@ public class DraggableCard : MonoBehaviour, IBeginDragHandler, IDragHandler, IEn
 
     public void OnBeginDrag(PointerEventData eventData)
     {
+        IsBeingDragged = true;
         originalParent = transform.parent;
         originalAnchoredPosition = rectTransform.anchoredPosition;
         originalLocalScale = rectTransform.localScale;
@@ -78,6 +86,13 @@ public class DraggableCard : MonoBehaviour, IBeginDragHandler, IDragHandler, IEn
         canvasGroup.alpha = 1f;
     }
 
+    public void SetHomeAnchoredPosition(Vector2 anchoredPosition)
+    {
+        rectTransform.anchoredPosition = anchoredPosition;
+        canvas = GetComponentInParent<Canvas>();
+        CacheHomeState();
+    }
+
     public void OnEndDrag(PointerEventData eventData)
     {
         canvasGroup.blocksRaycasts = true;
@@ -100,5 +115,7 @@ public class DraggableCard : MonoBehaviour, IBeginDragHandler, IDragHandler, IEn
                 rectTransform.SetSiblingIndex(originalSiblingIndex);
             }
         }
+
+        IsBeingDragged = false;
     }
 }

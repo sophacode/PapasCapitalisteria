@@ -8,21 +8,24 @@ public class TaskCompletion : MonoBehaviour
     private const string CompletionScaleName = "CompletionScale";
     private const string CompletionTextName = "TaskCompleteText";
     private const string FailureTextName = "TaskFailedText";
+    private const float FailedTaskMoneyLossFraction = 0.15f;
+    private const float FailureFlashDuration = 1.5f;
+    private const float FailureFlashInterval = 0.15f;
 
     [SerializeField, Min(0.1f)]
     private float secondsToCompleteWithOneSlot = 30f;
 
     [SerializeField, Min(0.1f)]
-    private float secondsToFailUnstaffed = 45f;
+    private float secondsToFailUnstaffed = 60f;
 
     [SerializeField, Min(0f)]
-    private float moneyIncreasePerCompletedTask = 0.1f;
+    private float moneyIncreasePerCompletedTask = 0.05f;
 
     [SerializeField, Min(0f)]
-    private float moralsDecreasePerCompletedTask = 0.1f;
+    private float moralsDecreasePerCompletedTask = 0.05f;
 
     [SerializeField, Min(0f)]
-    private float destroyDelayAfterCompletion = 3f;
+    private float destroyDelayAfterCompletion = 0.75f;
 
     private EmployeeSlot[] employeeSlots;
     private Slider progressSlider;
@@ -32,10 +35,11 @@ public class TaskCompletion : MonoBehaviour
     private TextMeshProUGUI failureText;
     private Slider moneySlider;
     private Slider moralsSlider;
+    private GenerateEmployee employeeReward;
+    private GenerateTask taskSpawner;
     private EmployeeSkill taskSkills;
     private bool taskCompleted;
     private bool taskFailed;
-    private bool greenPhaseStarted;
     private float redProgress;
 
     public void ConfigureOutcomeSliders(Slider money, Slider morals)
@@ -47,6 +51,12 @@ public class TaskCompletion : MonoBehaviour
     public void ConfigureTaskSkills(EmployeeSkill skills)
     {
         taskSkills = skills;
+    }
+
+    public void ConfigureEmployeeReward(GenerateEmployee employeeGenerator, GenerateTask taskGenerator)
+    {
+        employeeReward = employeeGenerator;
+        taskSpawner = taskGenerator;
     }
 
     private void Awake()
@@ -108,27 +118,28 @@ public class TaskCompletion : MonoBehaviour
         }
 
         float progressPerSecond = employeeWorkRate / secondsToCompleteWithOneSlot;
-        if (employeeWorkRate <= 0f)
+        if (employeeWorkRate > 0f)
         {
-            if (!greenPhaseStarted)
+            if (redProgress > 0f)
             {
-                redProgress = Mathf.Min(1f, redProgress + Time.deltaTime / secondsToFailUnstaffed);
+                redProgress = Mathf.Max(0f, redProgress - progressPerSecond * Time.deltaTime);
+            }
+            else
+            {
+                progressSlider.value = Mathf.Min(
+                    progressSlider.maxValue,
+                    progressSlider.value + progressPerSecond * Time.deltaTime);
             }
         }
-        else if (!greenPhaseStarted)
+        else if (progressSlider.value > progressSlider.minValue)
         {
-            redProgress = Mathf.Max(0f, redProgress - progressPerSecond * Time.deltaTime);
-            if (redProgress <= 0f)
-            {
-                greenPhaseStarted = true;
-            }
+            progressSlider.value = Mathf.Max(
+                progressSlider.minValue,
+                progressSlider.value - Time.deltaTime / secondsToFailUnstaffed);
         }
-
-        if (greenPhaseStarted && employeeWorkRate > 0f && progressSlider.value < progressSlider.maxValue)
+        else
         {
-            progressSlider.value = Mathf.Min(
-                progressSlider.maxValue,
-                progressSlider.value + progressPerSecond * Time.deltaTime);
+            redProgress = Mathf.Min(1f, redProgress + Time.deltaTime / secondsToFailUnstaffed);
         }
 
         redFillRect.anchorMax = new Vector2(redProgress, 1f);
@@ -153,22 +164,189 @@ public class TaskCompletion : MonoBehaviour
                 moralsSlider.value - moralsDecreasePerCompletedTask,
                 moralsSlider.minValue,
                 moralsSlider.maxValue);
-            StartCoroutine(DestroyAfterOutcomeDelay());
+            if (employeeReward != null)
+            {
+                employeeReward.SpawnEmployeeCard();
+                if (taskSpawner != null)
+                {
+                    taskSpawner.ReduceTaskSpawnDelay();
+                }
+            }
+
+            StartCoroutine(DestroyAfterOutcomeDelay(GetAssignedEmployeeCards()));
         }
 
-        if (redProgress >= 1f && !greenPhaseStarted)
+        if (redProgress >= 1f && employeeWorkRate <= 0f)
         {
             taskFailed = true;
             failureText.gameObject.SetActive(true);
-            StartCoroutine(DestroyAfterOutcomeDelay());
+            if (moneySlider == null)
+            {
+                Debug.LogError("TaskCompletion requires MoneySlider to apply the failure penalty.", this);
+            }
+            else
+            {
+                float previousMoneyValue = moneySlider.value;
+                float reducedMoneyValue = Mathf.Clamp(
+                    previousMoneyValue -
+                    (moneySlider.maxValue - moneySlider.minValue) * FailedTaskMoneyLossFraction,
+                    moneySlider.minValue,
+                    moneySlider.maxValue);
+                moneySlider.value = reducedMoneyValue;
+                StartCoroutine(FlashFailureThenDestroy(
+                    GetAssignedEmployeeCards(),
+                    CreateMoneyLossFlash(previousMoneyValue, reducedMoneyValue)));
+                return;
+            }
+
+            StartCoroutine(FlashFailureThenDestroy(GetAssignedEmployeeCards(), null));
         }
     }
 
-    private IEnumerator DestroyAfterOutcomeDelay()
+    private IEnumerator FlashFailureThenDestroy(
+        DraggableCard[] employeesToWaitFor,
+        Image moneyLossFlash)
     {
-        yield return new WaitForSeconds(destroyDelayAfterCompletion);
+        float elapsed = 0f;
+        bool showRed = true;
+
+        while (elapsed < FailureFlashDuration)
+        {
+            if (moneyLossFlash != null)
+            {
+                moneyLossFlash.color = showRed ? Color.red : Color.clear;
+            }
+
+            yield return new WaitForSeconds(FailureFlashInterval);
+            elapsed += FailureFlashInterval;
+            showRed = !showRed;
+        }
+
+        if (moneyLossFlash != null)
+        {
+            Destroy(moneyLossFlash.gameObject);
+        }
+
+        while (HasEmployeeBeingDragged(employeesToWaitFor))
+        {
+            yield return null;
+        }
+
         ReturnEmployeesToHome();
         Destroy(gameObject);
+    }
+
+    private Image CreateMoneyLossFlash(float previousValue, float reducedValue)
+    {
+        RectTransform fillRect = moneySlider.fillRect;
+        RectTransform fillArea = fillRect != null ? fillRect.parent as RectTransform : null;
+        if (fillArea == null)
+        {
+            Debug.LogError("MoneySlider requires a fill RectTransform with a parent.", this);
+            return null;
+        }
+
+        float previousProgress = Mathf.InverseLerp(
+            moneySlider.minValue,
+            moneySlider.maxValue,
+            previousValue);
+        float reducedProgress = Mathf.InverseLerp(
+            moneySlider.minValue,
+            moneySlider.maxValue,
+            reducedValue);
+        if (Mathf.Approximately(previousProgress, reducedProgress))
+        {
+            return null;
+        }
+
+        GameObject flashObject = new GameObject(
+            "Money Loss Flash",
+            typeof(RectTransform),
+            typeof(CanvasRenderer),
+            typeof(Image));
+        RectTransform flashRect = flashObject.GetComponent<RectTransform>();
+        flashRect.SetParent(fillArea, false);
+
+        float lowerProgress = Mathf.Min(previousProgress, reducedProgress);
+        float upperProgress = Mathf.Max(previousProgress, reducedProgress);
+        switch (moneySlider.direction)
+        {
+            case Slider.Direction.LeftToRight:
+                flashRect.anchorMin = new Vector2(lowerProgress, fillRect.anchorMin.y);
+                flashRect.anchorMax = new Vector2(upperProgress, fillRect.anchorMax.y);
+                flashRect.sizeDelta = new Vector2(0f, fillRect.sizeDelta.y);
+                flashRect.anchoredPosition = new Vector2(0f, fillRect.anchoredPosition.y);
+                break;
+            case Slider.Direction.RightToLeft:
+                flashRect.anchorMin = new Vector2(1f - upperProgress, fillRect.anchorMin.y);
+                flashRect.anchorMax = new Vector2(1f - lowerProgress, fillRect.anchorMax.y);
+                flashRect.sizeDelta = new Vector2(0f, fillRect.sizeDelta.y);
+                flashRect.anchoredPosition = new Vector2(0f, fillRect.anchoredPosition.y);
+                break;
+            case Slider.Direction.BottomToTop:
+                flashRect.anchorMin = new Vector2(fillRect.anchorMin.x, lowerProgress);
+                flashRect.anchorMax = new Vector2(fillRect.anchorMax.x, upperProgress);
+                flashRect.sizeDelta = new Vector2(fillRect.sizeDelta.x, 0f);
+                flashRect.anchoredPosition = new Vector2(fillRect.anchoredPosition.x, 0f);
+                break;
+            case Slider.Direction.TopToBottom:
+                flashRect.anchorMin = new Vector2(fillRect.anchorMin.x, 1f - upperProgress);
+                flashRect.anchorMax = new Vector2(fillRect.anchorMax.x, 1f - lowerProgress);
+                flashRect.sizeDelta = new Vector2(fillRect.sizeDelta.x, 0f);
+                flashRect.anchoredPosition = new Vector2(fillRect.anchoredPosition.x, 0f);
+                break;
+            default:
+                Debug.LogError("MoneySlider has an unsupported fill direction.", moneySlider);
+                Destroy(flashObject);
+                return null;
+        }
+
+        flashRect.pivot = fillRect.pivot;
+        flashRect.SetAsLastSibling();
+
+        Image flashImage = flashObject.GetComponent<Image>();
+        flashImage.color = Color.clear;
+        flashImage.raycastTarget = false;
+        return flashImage;
+    }
+
+    private IEnumerator DestroyAfterOutcomeDelay(DraggableCard[] employeesToWaitFor)
+    {
+        yield return new WaitForSeconds(destroyDelayAfterCompletion);
+        while (HasEmployeeBeingDragged(employeesToWaitFor))
+        {
+            yield return null;
+        }
+
+        ReturnEmployeesToHome();
+        Destroy(gameObject);
+    }
+
+    private DraggableCard[] GetAssignedEmployeeCards()
+    {
+        DraggableCard[] assignedEmployees = new DraggableCard[employeeSlots.Length];
+        for (int i = 0; i < employeeSlots.Length; i++)
+        {
+            if (employeeSlots[i] != null)
+            {
+                assignedEmployees[i] = employeeSlots[i].GetComponentInChildren<DraggableCard>(true);
+            }
+        }
+
+        return assignedEmployees;
+    }
+
+    private static bool HasEmployeeBeingDragged(DraggableCard[] employees)
+    {
+        foreach (DraggableCard employee in employees)
+        {
+            if (employee != null && employee.IsBeingDragged)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private void ReturnEmployeesToHome()

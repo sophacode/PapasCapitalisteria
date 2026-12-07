@@ -335,6 +335,7 @@ MonoBehaviour:
   intelligence: -1
   people: 1
   tech: 3
+  breakLength: -3
 --- !u!1 &6180771034275844317
 GameObject:
   m_ObjectHideFlags: 0
@@ -537,17 +538,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: 'CV:
-
-    efficieny ++
-
-    smort -
-
-    pepol +
-
-    tek skills +++
-
-    brek lengt ----'
+  m_text: "CV:\nefficieny ++\nsmort -\npepol +\ntek skills +++\nbrek lengt ---"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: a9fb72713462bd34a99acbf23a40dd74, type: 2}
   m_sharedMaterial: {fileID: -4406428672775297824, guid: a9fb72713462bd34a99acbf23a40dd74, type: 2}

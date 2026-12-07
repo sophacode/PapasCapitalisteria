@@ -1,3 +1,4 @@
+using System.Collections;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -5,6 +6,9 @@ using UnityEngine.UI;
 public class GenerateTask : MonoBehaviour
 {
     private const string TaskLabelName = "TaskLabel";
+    private const float TaskSpawnDelayRange = 10f;
+    private const float TaskSpawnDelayReductionPerHire = 1f;
+    private const float MinimumTaskSpawnDelay = 3f;
 
     private sealed class TaskDefinition
     {
@@ -20,18 +24,24 @@ public class GenerateTask : MonoBehaviour
 
     private static readonly TaskDefinition[] TaskDefinitions =
     {
-        new TaskDefinition("tek support", EmployeeSkill.Tech | EmployeeSkill.Efficiency),
+        new TaskDefinition("techie support", EmployeeSkill.Tech | EmployeeSkill.Efficiency),
         new TaskDefinition("ringring clients", EmployeeSkill.People),
-        new TaskDefinition("managing database", EmployeeSkill.Intelligence | EmployeeSkill.Tech),
-        new TaskDefinition("stocking paper", EmployeeSkill.None),
-        new TaskDefinition("fixing da printer", EmployeeSkill.Tech),
+        new TaskDefinition("manging database", EmployeeSkill.Intelligence | EmployeeSkill.Tech),
+        new TaskDefinition("get moar paper", EmployeeSkill.None),
+        new TaskDefinition("fix da printer", EmployeeSkill.Tech),
         new TaskDefinition("calling investirs", EmployeeSkill.Intelligence | EmployeeSkill.People),
         new TaskDefinition("go to meeting", EmployeeSkill.Efficiency | EmployeeSkill.People),
         new TaskDefinition("trade stoks", EmployeeSkill.Intelligence | EmployeeSkill.People)
     };
 
+    private static readonly TaskDefinition HireMouseTask =
+        new TaskDefinition("hire a mouse", EmployeeSkill.None);
+
     private int previousTaskIndex = -1;
     private int consecutiveTaskCount;
+    private int tasksSpawned;
+    private float currentMinimumTaskSpawnDelay = 15f;
+    private Coroutine taskSpawningCoroutine;
 
     [Header("UI References")]
     public ScrollRect scrollRect;
@@ -39,13 +49,62 @@ public class GenerateTask : MonoBehaviour
     public GameObject itemPrefab;
     public Slider moneySlider;
     public Slider moralsSlider;
+    public GenerateEmployee employeeGenerator;
 
-    public void AddItemOnImpulse()
+    private void Start()
+    {
+        SpawnTask();
+        taskSpawningCoroutine = StartCoroutine(SpawnTasksAutomatically());
+    }
+
+    private IEnumerator SpawnTasksAutomatically()
+    {
+        while (true)
+        {
+            yield return new WaitForSeconds(Random.Range(
+                currentMinimumTaskSpawnDelay,
+                currentMinimumTaskSpawnDelay + TaskSpawnDelayRange));
+            SpawnTask();
+        }
+    }
+
+    public void ReduceTaskSpawnDelay()
+    {
+        float reducedMinimumDelay = Mathf.Max(
+            MinimumTaskSpawnDelay,
+            currentMinimumTaskSpawnDelay - TaskSpawnDelayReductionPerHire);
+        if (Mathf.Approximately(reducedMinimumDelay, currentMinimumTaskSpawnDelay))
+        {
+            return;
+        }
+
+        currentMinimumTaskSpawnDelay = reducedMinimumDelay;
+        if (taskSpawningCoroutine != null)
+        {
+            StopCoroutine(taskSpawningCoroutine);
+            taskSpawningCoroutine = StartCoroutine(SpawnTasksAutomatically());
+        }
+    }
+
+    private void SpawnTask()
     {
         if (scrollRect == null || contentPanel == null || itemPrefab == null ||
             moneySlider == null || moralsSlider == null)
         {
             Debug.LogError("Missing task, scroll, or outcome slider references. Assign them in the Inspector.");
+            return;
+        }
+
+        int nextTaskNumber = tasksSpawned + 1;
+        bool isHireMouseTask = nextTaskNumber % 5 == 0;
+        if (isHireMouseTask && employeeGenerator == null)
+        {
+            employeeGenerator = FindAnyObjectByType<GenerateEmployee>();
+        }
+
+        if (isHireMouseTask && employeeGenerator == null)
+        {
+            Debug.LogError("The scheduled 'hire a mouse' task requires a GenerateEmployee reference.", this);
             return;
         }
 
@@ -59,7 +118,19 @@ public class GenerateTask : MonoBehaviour
         }
 
         taskCompletion.ConfigureOutcomeSliders(moneySlider, moralsSlider);
-        TaskDefinition taskDefinition = SelectTaskDefinition();
+        TaskDefinition taskDefinition;
+        if (isHireMouseTask)
+        {
+            taskDefinition = HireMouseTask;
+            taskCompletion.ConfigureEmployeeReward(employeeGenerator, this);
+            previousTaskIndex = -1;
+            consecutiveTaskCount = 0;
+        }
+        else
+        {
+            taskDefinition = SelectTaskDefinition();
+        }
+
         taskCompletion.ConfigureTaskSkills(taskDefinition.RelevantSkills);
 
         Transform taskLabelTransform = newItem.transform.Find(TaskLabelName);
@@ -75,6 +146,7 @@ public class GenerateTask : MonoBehaviour
             taskLabel.text = taskDefinition.Name;
         }
 
+        tasksSpawned = nextTaskNumber;
         Debug.Log("task is spawned");
 
         LayoutRebuilder.ForceRebuildLayoutImmediate(contentPanel);
