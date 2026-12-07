@@ -2,6 +2,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 
 [RequireComponent(typeof(CanvasGroup))]
+[RequireComponent(typeof(EmployeeStats))]
 public class DraggableCard : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler
 {
     private RectTransform rectTransform;
@@ -56,6 +57,27 @@ public class DraggableCard : MonoBehaviour, IBeginDragHandler, IDragHandler, IEn
         rectTransform.anchoredPosition += eventData.delta / canvas.scaleFactor;
     }
 
+    public void ReturnToHome()
+    {
+        if (homeParent == null)
+        {
+            Debug.LogError("Cannot return the employee card because its home parent is missing.", this);
+            return;
+        }
+
+        rectTransform.SetParent(homeParent, false);
+        rectTransform.anchorMin = homeAnchorMin;
+        rectTransform.anchorMax = homeAnchorMax;
+        rectTransform.pivot = homePivot;
+        rectTransform.sizeDelta = homeSizeDelta;
+        rectTransform.anchoredPosition = homeAnchoredPosition;
+        rectTransform.localScale = homeLocalScale;
+        rectTransform.localRotation = homeLocalRotation;
+        rectTransform.SetSiblingIndex(homeSiblingIndex);
+        canvasGroup.blocksRaycasts = true;
+        canvasGroup.alpha = 1f;
+    }
+
     public void OnEndDrag(PointerEventData eventData)
     {
         canvasGroup.blocksRaycasts = true;
@@ -67,15 +89,7 @@ public class DraggableCard : MonoBehaviour, IBeginDragHandler, IDragHandler, IEn
                 originalParent.GetComponent<EmployeeSlot>() != null &&
                 homeParent != null)
             {
-                rectTransform.SetParent(homeParent, false);
-                rectTransform.anchorMin = homeAnchorMin;
-                rectTransform.anchorMax = homeAnchorMax;
-                rectTransform.pivot = homePivot;
-                rectTransform.sizeDelta = homeSizeDelta;
-                rectTransform.anchoredPosition = homeAnchoredPosition;
-                rectTransform.localScale = homeLocalScale;
-                rectTransform.localRotation = homeLocalRotation;
-                rectTransform.SetSiblingIndex(homeSiblingIndex);
+                ReturnToHome();
             }
             else
             {
