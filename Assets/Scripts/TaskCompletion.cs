@@ -10,11 +10,28 @@ public class TaskCompletion : MonoBehaviour
     [SerializeField, Min(0.1f)]
     private float secondsToCompleteWithOneSlot = 30f;
 
+    [SerializeField, Min(0f)]
+    private float moneyIncreasePerCompletedTask = 0.1f;
+
+    [SerializeField, Min(0f)]
+    private float moralsDecreasePerCompletedTask = 0.1f;
+
+    [SerializeField, Min(0f)]
+    private float destroyDelayAfterCompletion = 3f;
+
     private EmployeeSlot[] employeeSlots;
     private Slider progressSlider;
     private Image progressFillImage;
     private TextMeshProUGUI completionText;
+    private Slider moneySlider;
+    private Slider moralsSlider;
     private bool taskCompleted;
+
+    public void ConfigureOutcomeSliders(Slider money, Slider morals)
+    {
+        moneySlider = money;
+        moralsSlider = morals;
+    }
 
     private void Awake()
     {
@@ -26,52 +43,14 @@ public class TaskCompletion : MonoBehaviour
         }
 
         employeeSlots = GetComponentsInChildren<EmployeeSlot>(true);
-        if (employeeSlots.Length == 0)
-        {
-            Debug.LogError("TaskCompletion requires at least one EmployeeSlot.", this);
-            enabled = false;
-            return;
-        }
 
         Transform completionScaleTransform = transform.Find(CompletionScaleName);
-        if (completionScaleTransform == null)
-        {
-            Debug.LogError("TaskCompletion could not find the CompletionScale image.", this);
-            enabled = false;
-            return;
-        }
-
         Image completionScale = completionScaleTransform.GetComponent<Image>();
-        if (completionScale == null)
-        {
-            Debug.LogError("CompletionScale must have an Image component.", completionScaleTransform);
-            enabled = false;
-            return;
-        }
-
         Transform completionTextTransform = transform.Find(CompletionTextName);
-        if (completionTextTransform == null)
-        {
-            Debug.LogError("TaskCompletion could not find the completion text object.", this);
-            enabled = false;
-            return;
-        }
 
         completionText = completionTextTransform.GetComponent<TextMeshProUGUI>();
-        if (completionText == null)
-        {
-            Debug.LogError("The completion text object must have a TextMeshProUGUI component.", completionTextTransform);
-            enabled = false;
-            return;
-        }
 
         RectTransform taskRect = transform as RectTransform;
-        if (taskRect == null)
-        {
-            Debug.LogError("TaskCompletion must be attached to a UI object with a RectTransform.", this);
-            enabled = false;
-            return;
-        }
 
         CreateProgressSlider(completionScale);
         ConfigureCompletionText(taskRect, completionScale.rectTransform);
@@ -98,9 +77,25 @@ public class TaskCompletion : MonoBehaviour
 
         if (progressSlider.value >= progressSlider.maxValue && !taskCompleted)
         {
+            if (moneySlider == null || moralsSlider == null)
+            {
+                Debug.LogError("TaskCompletion requires MoneySlider and MoralsSlider references.", this);
+                enabled = false;
+                return;
+            }
+
             taskCompleted = true;
             progressFillImage.color = new Color(1f, 0.75f, 0.1f, 1f);
             completionText.gameObject.SetActive(true);
+            moneySlider.value = Mathf.Clamp(
+                moneySlider.value + moneyIncreasePerCompletedTask,
+                moneySlider.minValue,
+                moneySlider.maxValue);
+            moralsSlider.value = Mathf.Clamp(
+                moralsSlider.value - moralsDecreasePerCompletedTask,
+                moralsSlider.minValue,
+                moralsSlider.maxValue);
+            Destroy(gameObject, destroyDelayAfterCompletion);
         }
     }
 

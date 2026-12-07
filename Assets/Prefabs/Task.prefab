@@ -897,6 +897,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TaskCompletion
   secondsToCompleteWithOneSlot: 30
+  moneyIncreasePerCompletedTask: 0.1
+  moralsDecreasePerCompletedTask: 0.1
+  destroyDelayAfterCompletion: 3
 --- !u!1 &9190294139668936955
 GameObject:
   m_ObjectHideFlags: 0

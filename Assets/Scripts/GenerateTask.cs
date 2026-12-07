@@ -7,15 +7,28 @@ public class GenerateTask : MonoBehaviour
     public ScrollRect scrollRect;
     public RectTransform contentPanel;
     public GameObject itemPrefab;
+    public Slider moneySlider;
+    public Slider moralsSlider;
 
     public void AddItemOnImpulse()
     {
-        if (scrollRect == null || contentPanel == null || itemPrefab == null)
+        if (scrollRect == null || contentPanel == null || itemPrefab == null ||
+            moneySlider == null || moralsSlider == null)
         {
-            Debug.LogError("Missing UI references. Please assign them in the Inspector.");
+            Debug.LogError("Missing task, scroll, or outcome slider references. Assign them in the Inspector.");
             return;
         }
-        Instantiate(itemPrefab, contentPanel);
+
+        GameObject newItem = Instantiate(itemPrefab, contentPanel);
+        TaskCompletion taskCompletion = newItem.GetComponent<TaskCompletion>();
+        if (taskCompletion == null)
+        {
+            Debug.LogError("The task prefab must have a TaskCompletion component.", newItem);
+            Destroy(newItem);
+            return;
+        }
+
+        taskCompletion.ConfigureOutcomeSliders(moneySlider, moralsSlider);
         Debug.Log("task is spawned");
 
         LayoutRebuilder.ForceRebuildLayoutImmediate(contentPanel);

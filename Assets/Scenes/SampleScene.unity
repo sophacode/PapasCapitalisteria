@@ -2293,6 +2293,8 @@ MonoBehaviour:
   scrollRect: {fileID: 1602274015}
   contentPanel: {fileID: 902081404}
   itemPrefab: {fileID: 6958645199118397458, guid: aa21bfb3154c77342bbdab3686230390, type: 3}
+  moneySlider: {fileID: 1938250012}
+  moralsSlider: {fileID: 2133115005}
 --- !u!1 &1812372534
 GameObject:
   m_ObjectHideFlags: 0
@@ -2418,7 +2420,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 90}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -75, y: 0}
+  m_AnchoredPosition: {x: 75, y: 0}
   m_SizeDelta: {x: 400, y: 100}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1938250012
@@ -2609,7 +2611,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 90}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 75, y: 0}
+  m_AnchoredPosition: {x: -77, y: 0}
   m_SizeDelta: {x: 400, y: 100}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &2133115005
