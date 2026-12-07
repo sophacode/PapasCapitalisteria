@@ -15,11 +15,12 @@ public class GenerateTask : MonoBehaviour
             Debug.LogError("Missing UI references. Please assign them in the Inspector.");
             return;
         }
-        GameObject newItem = Instantiate(itemPrefab, contentPanel);
+        Instantiate(itemPrefab, contentPanel);
+        Debug.Log("task is spawned");
 
         LayoutRebuilder.ForceRebuildLayoutImmediate(contentPanel);
 
         Canvas.ForceUpdateCanvases();
-        scrollRect.verticalNormalizedPosition = 0f; // 0 = bottom, 1 = top
+        scrollRect.verticalNormalizedPosition = 1f; // 0 = bottom, 1 = top
     }
 }

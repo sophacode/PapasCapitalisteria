@@ -1,0 +1,90 @@
+using UnityEngine;
+using UnityEngine.EventSystems;
+
+[RequireComponent(typeof(CanvasGroup))]
+public class DraggableCard : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler
+{
+    private RectTransform rectTransform;
+    private CanvasGroup canvasGroup;
+    private Canvas canvas;
+    private Transform homeParent;
+    private Vector2 homeAnchoredPosition;
+    private Vector2 homeAnchorMin;
+    private Vector2 homeAnchorMax;
+    private Vector2 homePivot;
+    private Vector2 homeSizeDelta;
+    private Vector3 homeLocalScale;
+    private Quaternion homeLocalRotation;
+    private int homeSiblingIndex;
+    private Transform originalParent;
+    private Vector2 originalAnchoredPosition;
+    private Vector3 originalLocalScale;
+    private Quaternion originalLocalRotation;
+    private int originalSiblingIndex;
+
+    private void Awake()
+    {
+        rectTransform = GetComponent<RectTransform>();
+        canvasGroup = GetComponent<CanvasGroup>();
+        canvas = GetComponentInParent<Canvas>();
+        homeParent = rectTransform.parent;
+        homeAnchoredPosition = rectTransform.anchoredPosition;
+        homeAnchorMin = rectTransform.anchorMin;
+        homeAnchorMax = rectTransform.anchorMax;
+        homePivot = rectTransform.pivot;
+        homeSizeDelta = rectTransform.sizeDelta;
+        homeLocalScale = rectTransform.localScale;
+        homeLocalRotation = rectTransform.localRotation;
+        homeSiblingIndex = rectTransform.GetSiblingIndex();
+    }
+
+    public void OnBeginDrag(PointerEventData eventData)
+    {
+        originalParent = transform.parent;
+        originalAnchoredPosition = rectTransform.anchoredPosition;
+        originalLocalScale = rectTransform.localScale;
+        originalLocalRotation = rectTransform.localRotation;
+        originalSiblingIndex = rectTransform.GetSiblingIndex();
+        rectTransform.SetParent(canvas.transform, true);
+        rectTransform.SetAsLastSibling();
+        canvasGroup.blocksRaycasts = false;
+        canvasGroup.alpha = 0.8f;
+    }
+
+    public void OnDrag(PointerEventData eventData)
+    {
+        rectTransform.anchoredPosition += eventData.delta / canvas.scaleFactor;
+    }
+
+    public void OnEndDrag(PointerEventData eventData)
+    {
+        canvasGroup.blocksRaycasts = true;
+        canvasGroup.alpha = 1f;
+
+        if (transform.parent == canvas.transform)
+        {
+            if (originalParent != null &&
+                originalParent.GetComponent<EmployeeSlot>() != null &&
+                homeParent != null)
+            {
+                rectTransform.SetParent(homeParent, false);
+                rectTransform.anchorMin = homeAnchorMin;
+                rectTransform.anchorMax = homeAnchorMax;
+                rectTransform.pivot = homePivot;
+                rectTransform.sizeDelta = homeSizeDelta;
+                rectTransform.anchoredPosition = homeAnchoredPosition;
+                rectTransform.localScale = homeLocalScale;
+                rectTransform.localRotation = homeLocalRotation;
+                rectTransform.SetSiblingIndex(homeSiblingIndex);
+            }
+            else
+            {
+                rectTransform.SetParent(originalParent, false);
+                rectTransform.anchoredPosition = originalAnchoredPosition;
+                rectTransform.localScale = originalLocalScale;
+                rectTransform.localRotation = originalLocalRotation;
+                rectTransform.SetSiblingIndex(originalSiblingIndex);
+            }
+        }
+    }
+}
