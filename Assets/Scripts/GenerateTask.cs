@@ -30,6 +30,9 @@ public class GenerateTask : MonoBehaviour
         new TaskDefinition("trade stoks", EmployeeSkill.Intelligence | EmployeeSkill.People)
     };
 
+    private int previousTaskIndex = -1;
+    private int consecutiveTaskCount;
+
     [Header("UI References")]
     public ScrollRect scrollRect;
     public RectTransform contentPanel;
@@ -56,7 +59,7 @@ public class GenerateTask : MonoBehaviour
         }
 
         taskCompletion.ConfigureOutcomeSliders(moneySlider, moralsSlider);
-        TaskDefinition taskDefinition = TaskDefinitions[Random.Range(0, TaskDefinitions.Length)];
+        TaskDefinition taskDefinition = SelectTaskDefinition();
         taskCompletion.ConfigureTaskSkills(taskDefinition.RelevantSkills);
 
         Transform taskLabelTransform = newItem.transform.Find(TaskLabelName);
@@ -78,5 +81,28 @@ public class GenerateTask : MonoBehaviour
 
         Canvas.ForceUpdateCanvases();
         scrollRect.verticalNormalizedPosition = 1f; // 0 = bottom, 1 = top
+    }
+
+    private TaskDefinition SelectTaskDefinition()
+    {
+        bool excludePreviousTask = consecutiveTaskCount >= 2 && TaskDefinitions.Length > 1;
+        int availableTaskCount = TaskDefinitions.Length - (excludePreviousTask ? 1 : 0);
+        int selectedTaskIndex = Random.Range(0, availableTaskCount);
+        if (excludePreviousTask && selectedTaskIndex >= previousTaskIndex)
+        {
+            selectedTaskIndex++;
+        }
+
+        if (selectedTaskIndex == previousTaskIndex)
+        {
+            consecutiveTaskCount++;
+        }
+        else
+        {
+            previousTaskIndex = selectedTaskIndex;
+            consecutiveTaskCount = 1;
+        }
+
+        return TaskDefinitions[selectedTaskIndex];
     }
 }
