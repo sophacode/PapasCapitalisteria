@@ -35,17 +35,43 @@ public class GenerateEmployee : MonoBehaviour
             Destroy(existingEmployees[i].gameObject);
         }
 
+        bool hasPeopleSkilledStartingEmployee = false;
+        int retainedEmployeeCount = Mathf.Min(StartingEmployeeCount, existingEmployees.Count);
+        for (int i = 0; i < retainedEmployeeCount; i++)
+        {
+            DraggableCard employee = existingEmployees[i];
+            if (employee == null)
+            {
+                continue;
+            }
+
+            EmployeeStats employeeStats = employee.GetComponent<EmployeeStats>();
+            if (employeeStats != null && employeeStats.people >= 1)
+            {
+                hasPeopleSkilledStartingEmployee = true;
+                break;
+            }
+        }
+
+        if (!hasPeopleSkilledStartingEmployee && existingEmployees.Count > 0)
+        {
+            existingEmployees[0].GetComponent<EmployeeStats>().EnsurePeopleRankAtLeastOne();
+            hasPeopleSkilledStartingEmployee = true;
+        }
+
         reservedEmployeePositions.Clear();
         employeePositionsInitialized = false;
         InitializeEmployeePositionReservations();
 
         for (int i = existingEmployees.Count; i < StartingEmployeeCount; i++)
         {
-            SpawnEmployeeCard();
+            bool ensurePeopleSkill = !hasPeopleSkilledStartingEmployee;
+            SpawnEmployeeCard(ensurePeopleSkill);
+            hasPeopleSkilledStartingEmployee |= ensurePeopleSkill;
         }
     }
 
-    public void SpawnEmployeeCard()
+    public void SpawnEmployeeCard(bool ensurePeopleSkill = false)
     {
         if (employeeCardPrefab == null || employeeParent == null)
         {
@@ -56,6 +82,7 @@ public class GenerateEmployee : MonoBehaviour
         InitializeEmployeePositionReservations();
         GameObject newEmployeeCard = Instantiate(employeeCardPrefab, employeeParent);
         EmployeeStats employeeStats = newEmployeeCard.GetComponent<EmployeeStats>();
+
         DraggableCard draggableCard = newEmployeeCard.GetComponent<DraggableCard>();
         RectTransform employeeRect = newEmployeeCard.GetComponent<RectTransform>();
         if (employeeStats == null || draggableCard == null || employeeRect == null)
@@ -63,6 +90,11 @@ public class GenerateEmployee : MonoBehaviour
             Debug.LogError("Employee card prefab must have EmployeeStats, DraggableCard, and RectTransform components.", newEmployeeCard);
             Destroy(newEmployeeCard);
             return;
+        }
+
+        if (ensurePeopleSkill)
+        {
+            employeeStats.EnsurePeopleRankAtLeastOne();
         }
 
         if (!TryGetRandomEmployeePosition(employeeRect, out Vector2 homePosition))

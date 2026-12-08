@@ -48,6 +48,13 @@ public class DraggableCard : MonoBehaviour, IBeginDragHandler, IDragHandler, IEn
 
     public void OnBeginDrag(PointerEventData eventData)
     {
+        canvas = GetComponentInParent<Canvas>();
+        if (canvas == null)
+        {
+            Debug.LogError("Draggable employee card requires a parent Canvas.", this);
+            return;
+        }
+
         IsBeingDragged = true;
         originalParent = transform.parent;
         originalAnchoredPosition = rectTransform.anchoredPosition;
@@ -82,6 +89,8 @@ public class DraggableCard : MonoBehaviour, IBeginDragHandler, IDragHandler, IEn
         rectTransform.localScale = homeLocalScale;
         rectTransform.localRotation = homeLocalRotation;
         rectTransform.SetSiblingIndex(homeSiblingIndex);
+        canvas = GetComponentInParent<Canvas>();
+        IsBeingDragged = false;
         canvasGroup.blocksRaycasts = true;
         canvasGroup.alpha = 1f;
     }

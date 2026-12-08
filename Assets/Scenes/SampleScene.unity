@@ -201,7 +201,7 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 1021707460}
   m_HandleRect: {fileID: 1021707459}
   m_Direction: 2
-  m_Value: 1
+  m_Value: 0
   m_Size: 1
   m_NumberOfSteps: 0
   m_OnValueChanged:
@@ -1402,7 +1402,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e92f68f62ae64bf1b233248723fcad72, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: '::'
   employeeCardPrefab: {fileID: 3009681219954521857, guid: fee1cde2d94b51b48acfec02b83d99f8, type: 3}
   employeeParent: {fileID: 961552001}

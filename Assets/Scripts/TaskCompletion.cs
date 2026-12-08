@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using TMPro;
 using UnityEngine;
@@ -22,7 +23,10 @@ public class TaskCompletion : MonoBehaviour
     private float moneyIncreasePerCompletedTask = 0.05f;
 
     [SerializeField, Min(0f)]
-    private float moralsDecreasePerCompletedTask = 0.05f;
+    private float moralsDecreasePerInterruptedBreak = 0.05f;
+
+    [SerializeField, Min(0f)]
+    private float moralsIncreasePerFullBreak = 0.05f;
 
     [SerializeField, Min(0f)]
     private float destroyDelayAfterCompletion = 0.75f;
@@ -38,6 +42,7 @@ public class TaskCompletion : MonoBehaviour
     private GenerateEmployee employeeReward;
     private GenerateTask taskSpawner;
     private EmployeeSkill taskSkills;
+    private int requiredEmployeeCount = 1;
     private bool taskCompleted;
     private bool taskFailed;
     private float redProgress;
@@ -51,6 +56,11 @@ public class TaskCompletion : MonoBehaviour
     public void ConfigureTaskSkills(EmployeeSkill skills)
     {
         taskSkills = skills;
+    }
+
+    public void ConfigureRequiredEmployeeCount(int count)
+    {
+        requiredEmployeeCount = Mathf.Max(1, count);
     }
 
     public bool CanAcceptEmployee(EmployeeStats employeeStats)
@@ -104,6 +114,7 @@ public class TaskCompletion : MonoBehaviour
         }
 
         float employeeWorkRate = 0f;
+        int assignedEmployeeCount = 0;
         foreach (EmployeeSlot slot in employeeSlots)
         {
             if (slot == null)
@@ -125,7 +136,28 @@ public class TaskCompletion : MonoBehaviour
                 return;
             }
 
+            assignedEmployeeCount++;
+            if (employeeStats.TryInterruptBreak())
+            {
+                if (moralsSlider == null)
+                {
+                    Debug.LogError("TaskCompletion requires a MoralsSlider to apply the break penalty.", this);
+                }
+                else
+                {
+                    moralsSlider.value = Mathf.Clamp(
+                        moralsSlider.value - moralsDecreasePerInterruptedBreak,
+                        moralsSlider.minValue,
+                        moralsSlider.maxValue);
+                }
+            }
+
             employeeWorkRate += employeeStats.GetWorkSpeedMultiplier(taskSkills);
+        }
+
+        if (assignedEmployeeCount < requiredEmployeeCount)
+        {
+            employeeWorkRate = 0f;
         }
 
         float progressPerSecond = employeeWorkRate / secondsToCompleteWithOneSlot;
@@ -171,10 +203,21 @@ public class TaskCompletion : MonoBehaviour
                 moneySlider.value + moneyIncreasePerCompletedTask,
                 moneySlider.minValue,
                 moneySlider.maxValue);
-            moralsSlider.value = Mathf.Clamp(
-                moralsSlider.value - moralsDecreasePerCompletedTask,
-                moralsSlider.minValue,
-                moralsSlider.maxValue);
+            moralsSlider.value = Mathf.Clamp(moralsSlider.value - moralsDecreasePerInterruptedBreak, moneySlider.minValue, moneySlider.maxValue);
+            Action fullBreakReward = CreateFullBreakReward();
+            foreach (EmployeeSlot slot in employeeSlots)
+            {
+                DraggableCard employeeCard = slot != null
+                    ? slot.GetComponentInChildren<DraggableCard>(true)
+                    : null;
+                EmployeeStats employeeStats = employeeCard != null
+                    ? employeeCard.GetComponent<EmployeeStats>()
+                    : null;
+                if (employeeStats != null)
+                {
+                    employeeStats.FinishTask(fullBreakReward);
+                }
+            }
             if (employeeReward != null)
             {
                 employeeReward.SpawnEmployeeCard();
@@ -206,12 +249,51 @@ public class TaskCompletion : MonoBehaviour
                 moneySlider.value = reducedMoneyValue;
                 StartCoroutine(FlashFailureThenDestroy(
                     GetAssignedEmployeeCards(),
-                    CreateMoneyLossFlash(previousMoneyValue, reducedMoneyValue)));
+                    CreateLossFlash(moneySlider, previousMoneyValue, reducedMoneyValue)));
                 return;
             }
 
             StartCoroutine(FlashFailureThenDestroy(GetAssignedEmployeeCards(), null));
         }
+
+        if (moneySlider.value > 0.75f && moralsSlider.value > 0.75f)
+        {
+            if (taskSpawner != null)
+            {
+                taskSpawner.ReduceTaskSpawnDelay();
+            }
+        }
+        if (moneySlider.value < 0.25f && moralsSlider.value < 0.25f)
+        {
+            if (taskSpawner != null) { taskSpawner.IncreaseTaskSpawnDelay(); }
+        }
+        if (moneySlider.value == 1f && moralsSlider.value == 1f)
+        {
+            Debug.Log("WIN");
+        }
+        if (moneySlider.value == 0f || moralsSlider.value == 0f)
+        {
+            Debug.Log("LOSE");
+        }
+
+    }
+
+    private Action CreateFullBreakReward()
+    {
+        Slider targetSlider = moralsSlider;
+        float increase = moralsIncreasePerFullBreak;
+        return () =>
+        {
+            if (targetSlider == null)
+            {
+                return;
+            }
+
+            targetSlider.value = Mathf.Clamp(
+                targetSlider.value + increase,
+                targetSlider.minValue,
+                targetSlider.maxValue);
+        };
     }
 
     private IEnumerator FlashFailureThenDestroy(
@@ -247,7 +329,7 @@ public class TaskCompletion : MonoBehaviour
         Destroy(gameObject);
     }
 
-    private Image CreateMoneyLossFlash(float previousValue, float reducedValue)
+    private Image CreateLossFlash(Slider moneySlider, float previousValue, float reducedValue)
     {
         RectTransform fillRect = moneySlider.fillRect;
         RectTransform fillArea = fillRect != null ? fillRect.parent as RectTransform : null;

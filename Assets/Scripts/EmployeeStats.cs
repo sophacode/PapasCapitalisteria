@@ -1,3 +1,4 @@
+using System;
 using TMPro;
 using UnityEngine;
 
@@ -14,6 +15,7 @@ public enum EmployeeSkill
 public class EmployeeStats : MonoBehaviour
 {
     private const float SpeedMultiplierPerRank = 0.1f;
+    private System.Random rnd = new System.Random();
 
     [SerializeField, Range(-3, 3)]
     private int efficiency = 2;
@@ -22,7 +24,7 @@ public class EmployeeStats : MonoBehaviour
     private int intelligence = -1;
 
     [SerializeField, Range(-3, 3)]
-    private int people = 1;
+    public int people = 1;
 
     [SerializeField, Range(-3, 3)]
     private int tech = 3;
@@ -32,26 +34,38 @@ public class EmployeeStats : MonoBehaviour
 
     private TextMeshProUGUI cvText;
 
+    private int TasksCompleted = 0;
+    private float breakEndsAt;
+    private Action breakCompletedCallback;
+
     private void Awake()
     {
         RandomizeStats();
+    }
+
+    private void Update()
+    {
+        if (breakEndsAt > 0f && Time.time >= breakEndsAt)
+        {
+            CompleteBreak();
+        }
     }
 
     public void RandomizeStats()
     {
         do
         {
-            efficiency = Random.Range(-3, 4);
-            intelligence = Random.Range(-3, 4);
-            people = Random.Range(-3, 4);
-            tech = Random.Range(-3, 4);
-            breakLength = Random.Range(-3, 4);
+            efficiency = rnd.Next(-3, 4);
+            intelligence = rnd.Next(-3, 4);
+            people = rnd.Next(-3, 4);
+            tech = rnd.Next(-3, 4);
+            breakLength = rnd.Next(-3, 0);
         }
-        while ((efficiency > 0 ? 1 : 0) +
+        while (((efficiency > 0 ? 1 : 0) +
                (intelligence > 0 ? 1 : 0) +
                (people > 0 ? 1 : 0) +
                (tech > 0 ? 1 : 0) +
-               (breakLength > 0 ? 1 : 0) < 2);
+               (breakLength > 0 ? 1 : 0) < 2) || efficiency == 0 || intelligence == 0 || people == 0 || tech == 0);
 
         UpdateCvText();
     }
@@ -95,6 +109,15 @@ public class EmployeeStats : MonoBehaviour
                ((relevantSkills & EmployeeSkill.Tech) != 0 && tech > 0);
     }
 
+    public void EnsurePeopleRankAtLeastOne()
+    {
+        if (people < 1)
+        {
+            people = 1;
+            UpdateCvText();
+        }
+    }
+
     private void UpdateCvText()
     {
         if (cvText == null)
@@ -129,4 +152,44 @@ public class EmployeeStats : MonoBehaviour
     {
         return value == 0 ? "0" : new string(value > 0 ? '+' : '-', Mathf.Abs(value));
     }
+
+    public bool TryInterruptBreak()
+    {
+        if (breakEndsAt <= 0f)
+        {
+            return false;
+        }
+
+        if (Time.time >= breakEndsAt)
+        {
+            CompleteBreak();
+            return false;
+        }
+
+        ClearBreak();
+        return true;
+    }
+
+    public void FinishTask(Action onBreakCompleted)
+    {
+        TasksCompleted++;
+        breakCompletedCallback = onBreakCompleted;
+        breakEndsAt = Time.time - (breakLength * 2);
+        Debug.Log($"Timer begin at {Time.time}. Break ends at: {breakEndsAt}");
+    }
+
+    private void CompleteBreak()
+    {
+        Action callback = breakCompletedCallback;
+        ClearBreak();
+        callback?.Invoke();
+        Debug.Log("Complete Break");
+    }
+
+    private void ClearBreak()
+    {
+        breakEndsAt = 0f;
+        breakCompletedCallback = null;
+    }
+
 }

@@ -16,11 +16,13 @@ public class GenerateTask : MonoBehaviour
     {
         public readonly string Name;
         public readonly EmployeeSkill RelevantSkills;
+        public readonly int RequiredEmployeeCount;
 
-        public TaskDefinition(string name, EmployeeSkill relevantSkills)
+        public TaskDefinition(string name, EmployeeSkill relevantSkills, int requiredEmployeeCount = 1)
         {
             Name = name;
             RelevantSkills = relevantSkills;
+            RequiredEmployeeCount = requiredEmployeeCount;
         }
     }
 
@@ -32,7 +34,7 @@ public class GenerateTask : MonoBehaviour
         new TaskDefinition("get moar paper", EmployeeSkill.None),
         new TaskDefinition("fix da printer", EmployeeSkill.Tech | EmployeeSkill.Intelligence),
         new TaskDefinition("calling investirs", EmployeeSkill.Intelligence | EmployeeSkill.People),
-        new TaskDefinition("go to meeting", EmployeeSkill.Efficiency | EmployeeSkill.People),
+        new TaskDefinition("go to meeting", EmployeeSkill.Efficiency | EmployeeSkill.People, 2),
         new TaskDefinition("trade stoks", EmployeeSkill.Intelligence | EmployeeSkill.People)
     };
 
@@ -111,7 +113,26 @@ public class GenerateTask : MonoBehaviour
         {
             return;
         }
+        Debug.Log($"Reduced Task Spawn Delay from {currentMinimumTaskSpawnDelay} to {reducedMinimumDelay}");
+        currentMinimumTaskSpawnDelay = reducedMinimumDelay;
+        if (taskSpawningCoroutine != null)
+        {
+            StopCoroutine(taskSpawningCoroutine);
+            taskSpawningCoroutine = StartCoroutine(SpawnTasksAutomatically());
+        }
 
+    }
+
+    public void IncreaseTaskSpawnDelay()
+    {
+        float reducedMinimumDelay = Mathf.Max(
+            MinimumTaskSpawnDelay,
+            currentMinimumTaskSpawnDelay + TaskSpawnDelayReductionPerHire);
+        if (Mathf.Approximately(reducedMinimumDelay, currentMinimumTaskSpawnDelay))
+        {
+            return;
+        }
+        Debug.Log($"Increased Task Spawn Delay from {currentMinimumTaskSpawnDelay} to {reducedMinimumDelay}");
         currentMinimumTaskSpawnDelay = reducedMinimumDelay;
         if (taskSpawningCoroutine != null)
         {
@@ -119,6 +140,7 @@ public class GenerateTask : MonoBehaviour
             taskSpawningCoroutine = StartCoroutine(SpawnTasksAutomatically());
         }
     }
+
 
     private bool SpawnTask()
     {
@@ -130,7 +152,9 @@ public class GenerateTask : MonoBehaviour
         }
 
         int nextTaskNumber = tasksSpawned + 1;
-        bool isHireMouseTask = nextTaskNumber % 5 == 0;
+        int activeEmployeeCount = FindObjectsByType<EmployeeStats>(FindObjectsSortMode.None).Length;
+        int hireTaskInterval = activeEmployeeCount > 10 ? 20 : 5;
+        bool isHireMouseTask = nextTaskNumber % hireTaskInterval == 0;
         if (isHireMouseTask && employeeGenerator == null)
         {
             employeeGenerator = FindAnyObjectByType<GenerateEmployee>();
@@ -166,6 +190,7 @@ public class GenerateTask : MonoBehaviour
         }
 
         taskCompletion.ConfigureTaskSkills(taskDefinition.RelevantSkills);
+        taskCompletion.ConfigureRequiredEmployeeCount(taskDefinition.RequiredEmployeeCount);
 
         Transform taskLabelTransform = newItem.transform.Find(TaskLabelName);
         TextMeshProUGUI taskLabel = taskLabelTransform != null
