@@ -53,6 +53,17 @@ public class TaskCompletion : MonoBehaviour
         taskSkills = skills;
     }
 
+    public bool CanAcceptEmployee(EmployeeStats employeeStats)
+    {
+        if (employeeStats == null)
+        {
+            Debug.LogError("Cannot check task eligibility without EmployeeStats.", this);
+            return false;
+        }
+
+        return employeeStats.HasPositiveSkill(taskSkills);
+    }
+
     public void ConfigureEmployeeReward(GenerateEmployee employeeGenerator, GenerateTask taskGenerator)
     {
         employeeReward = employeeGenerator;

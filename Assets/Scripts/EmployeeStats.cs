@@ -82,6 +82,19 @@ public class EmployeeStats : MonoBehaviour
         return Mathf.Max(0f, 1f + relevantRanks * SpeedMultiplierPerRank);
     }
 
+    public bool HasPositiveSkill(EmployeeSkill relevantSkills)
+    {
+        if (relevantSkills == EmployeeSkill.None)
+        {
+            return true;
+        }
+
+        return ((relevantSkills & EmployeeSkill.Efficiency) != 0 && efficiency > 0) ||
+               ((relevantSkills & EmployeeSkill.Intelligence) != 0 && intelligence > 0) ||
+               ((relevantSkills & EmployeeSkill.People) != 0 && people > 0) ||
+               ((relevantSkills & EmployeeSkill.Tech) != 0 && tech > 0);
+    }
+
     private void UpdateCvText()
     {
         if (cvText == null)

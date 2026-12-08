@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -6,6 +7,7 @@ using UnityEngine.UI;
 public class GenerateTask : MonoBehaviour
 {
     private const string TaskLabelName = "TaskLabel";
+    private const string SkillNamePath = "TaskCategory/SkillName";
     private const float TaskSpawnDelayRange = 10f;
     private const float TaskSpawnDelayReductionPerHire = 1f;
     private const float MinimumTaskSpawnDelay = 3f;
@@ -28,20 +30,21 @@ public class GenerateTask : MonoBehaviour
         new TaskDefinition("ringring clients", EmployeeSkill.People),
         new TaskDefinition("manging database", EmployeeSkill.Intelligence | EmployeeSkill.Tech),
         new TaskDefinition("get moar paper", EmployeeSkill.None),
-        new TaskDefinition("fix da printer", EmployeeSkill.Tech),
+        new TaskDefinition("fix da printer", EmployeeSkill.Tech | EmployeeSkill.Intelligence),
         new TaskDefinition("calling investirs", EmployeeSkill.Intelligence | EmployeeSkill.People),
         new TaskDefinition("go to meeting", EmployeeSkill.Efficiency | EmployeeSkill.People),
         new TaskDefinition("trade stoks", EmployeeSkill.Intelligence | EmployeeSkill.People)
     };
 
     private static readonly TaskDefinition HireMouseTask =
-        new TaskDefinition("hire a mouse", EmployeeSkill.None);
+        new TaskDefinition("hire a mouse", EmployeeSkill.People);
 
     private int previousTaskIndex = -1;
     private int consecutiveTaskCount;
     private int tasksSpawned;
     private float currentMinimumTaskSpawnDelay = 15f;
     private Coroutine taskSpawningCoroutine;
+    private bool hadTasksOnScreen;
 
     [Header("UI References")]
     public ScrollRect scrollRect;
@@ -53,7 +56,35 @@ public class GenerateTask : MonoBehaviour
 
     private void Start()
     {
-        SpawnTask();
+        hadTasksOnScreen = SpawnTask();
+        taskSpawningCoroutine = StartCoroutine(SpawnTasksAutomatically());
+    }
+
+    private void Update()
+    {
+        if (contentPanel == null)
+        {
+            return;
+        }
+
+        if (HasActiveTask())
+        {
+            hadTasksOnScreen = true;
+            return;
+        }
+
+        if (!hadTasksOnScreen)
+        {
+            return;
+        }
+
+        hadTasksOnScreen = false;
+        if (taskSpawningCoroutine != null)
+        {
+            StopCoroutine(taskSpawningCoroutine);
+        }
+
+        hadTasksOnScreen = SpawnTask();
         taskSpawningCoroutine = StartCoroutine(SpawnTasksAutomatically());
     }
 
@@ -64,7 +95,10 @@ public class GenerateTask : MonoBehaviour
             yield return new WaitForSeconds(Random.Range(
                 currentMinimumTaskSpawnDelay,
                 currentMinimumTaskSpawnDelay + TaskSpawnDelayRange));
-            SpawnTask();
+            if (SpawnTask())
+            {
+                hadTasksOnScreen = true;
+            }
         }
     }
 
@@ -86,13 +120,13 @@ public class GenerateTask : MonoBehaviour
         }
     }
 
-    private void SpawnTask()
+    private bool SpawnTask()
     {
         if (scrollRect == null || contentPanel == null || itemPrefab == null ||
             moneySlider == null || moralsSlider == null)
         {
             Debug.LogError("Missing task, scroll, or outcome slider references. Assign them in the Inspector.");
-            return;
+            return false;
         }
 
         int nextTaskNumber = tasksSpawned + 1;
@@ -105,7 +139,7 @@ public class GenerateTask : MonoBehaviour
         if (isHireMouseTask && employeeGenerator == null)
         {
             Debug.LogError("The scheduled 'hire a mouse' task requires a GenerateEmployee reference.", this);
-            return;
+            return false;
         }
 
         GameObject newItem = Instantiate(itemPrefab, contentPanel);
@@ -114,7 +148,7 @@ public class GenerateTask : MonoBehaviour
         {
             Debug.LogError("The task prefab must have a TaskCompletion component.", newItem);
             Destroy(newItem);
-            return;
+            return false;
         }
 
         taskCompletion.ConfigureOutcomeSliders(moneySlider, moralsSlider);
@@ -146,6 +180,19 @@ public class GenerateTask : MonoBehaviour
             taskLabel.text = taskDefinition.Name;
         }
 
+        Transform skillNameTransform = newItem.transform.Find(SkillNamePath);
+        TextMeshProUGUI skillName = skillNameTransform != null
+            ? skillNameTransform.GetComponent<TextMeshProUGUI>()
+            : null;
+        if (skillName == null)
+        {
+            Debug.LogError("The task prefab must have a SkillName TextMeshProUGUI under TaskCategory.", newItem);
+        }
+        else
+        {
+            skillName.text = GetSkillDisplayName(taskDefinition.RelevantSkills);
+        }
+
         tasksSpawned = nextTaskNumber;
         Debug.Log("task is spawned");
 
@@ -153,6 +200,21 @@ public class GenerateTask : MonoBehaviour
 
         Canvas.ForceUpdateCanvases();
         scrollRect.verticalNormalizedPosition = 1f; // 0 = bottom, 1 = top
+        return true;
+    }
+
+    private bool HasActiveTask()
+    {
+        for (int i = 0; i < contentPanel.childCount; i++)
+        {
+            Transform child = contentPanel.GetChild(i);
+            if (child.gameObject.activeInHierarchy && child.GetComponent<TaskCompletion>() != null)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private TaskDefinition SelectTaskDefinition()
@@ -176,5 +238,36 @@ public class GenerateTask : MonoBehaviour
         }
 
         return TaskDefinitions[selectedTaskIndex];
+    }
+
+    private static string GetSkillDisplayName(EmployeeSkill skills)
+    {
+        if (skills == EmployeeSkill.None)
+        {
+            return "Any";
+        }
+
+        List<string> skillNames = new List<string>();
+        if ((skills & EmployeeSkill.Efficiency) != 0)
+        {
+            skillNames.Add("efficieny");
+        }
+
+        if ((skills & EmployeeSkill.Intelligence) != 0)
+        {
+            skillNames.Add("smort");
+        }
+
+        if ((skills & EmployeeSkill.People) != 0)
+        {
+            skillNames.Add("pepol");
+        }
+
+        if ((skills & EmployeeSkill.Tech) != 0)
+        {
+            skillNames.Add("tek");
+        }
+
+        return string.Join(" or ", skillNames);
     }
 }
