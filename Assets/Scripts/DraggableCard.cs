@@ -55,6 +55,13 @@ public class DraggableCard : MonoBehaviour, IBeginDragHandler, IDragHandler, IEn
         originalLocalRotation = rectTransform.localRotation;
         originalSiblingIndex = rectTransform.GetSiblingIndex();
         rectTransform.SetParent(canvas.transform, true);
+        if (originalParent != null && originalParent.GetComponent<EmployeeSlot>() != null)
+        {
+            rectTransform.sizeDelta = homeSizeDelta;
+            rectTransform.localScale = GetHomeScaleOnCanvas();
+            rectTransform.localRotation = homeLocalRotation;
+        }
+
         rectTransform.SetAsLastSibling();
         canvasGroup.blocksRaycasts = false;
         canvasGroup.alpha = 0.8f;
@@ -117,5 +124,15 @@ public class DraggableCard : MonoBehaviour, IBeginDragHandler, IDragHandler, IEn
         }
 
         IsBeingDragged = false;
+    }
+
+    private Vector3 GetHomeScaleOnCanvas()
+    {
+        Vector3 homeWorldScale = Vector3.Scale(homeLocalScale, homeParent.lossyScale);
+        Vector3 canvasWorldScale = canvas.transform.lossyScale;
+        return new Vector3(
+            homeWorldScale.x / canvasWorldScale.x,
+            homeWorldScale.y / canvasWorldScale.y,
+            homeWorldScale.z / canvasWorldScale.z);
     }
 }
