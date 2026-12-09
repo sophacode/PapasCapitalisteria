@@ -315,9 +315,14 @@ public class DialogueManager : MonoBehaviour
         charactersToReveal = dialogueText.textInfo.characterCount;
         revealedCharacters = 0f;
         isTyping = charactersToReveal > 0;
-        if (!isTyping)
+        if (isTyping)
+        {
+            AudioManager.PlayDialogueVoice(line.Speaker);
+        }
+        else
         {
             dialogueText.maxVisibleCharacters = int.MaxValue;
+            AudioManager.StopDialogueVoice();
         }
 
         dialogueBox.SetActive(true);
@@ -339,6 +344,7 @@ public class DialogueManager : MonoBehaviour
         isTyping = false;
         charactersToReveal = 0;
         revealedCharacters = 0f;
+        AudioManager.StopDialogueVoice();
 
         if (speakerNameText != null)
         {
@@ -372,6 +378,7 @@ public class DialogueManager : MonoBehaviour
         if (dialogueText.maxVisibleCharacters >= charactersToReveal)
         {
             isTyping = false;
+            AudioManager.StopDialogueVoice();
         }
     }
 
@@ -379,6 +386,7 @@ public class DialogueManager : MonoBehaviour
     {
         dialogueText.maxVisibleCharacters = int.MaxValue;
         isTyping = false;
+        AudioManager.StopDialogueVoice();
     }
 
     private Image CreateDimOverlay(RectTransform target, string overlayName)

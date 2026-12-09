@@ -9,8 +9,14 @@ public class EmployeeSlot : MonoBehaviour, IDropHandler
         if (droppedObj == null) return;
 
         DraggableCard card = droppedObj.GetComponent<DraggableCard>();
-        if (card == null || !IsValidSlot())
+        if (card == null)
         {
+            return;
+        }
+
+        if (!IsValidSlot())
+        {
+            AudioManager.Play(SoundEffect.IncorrectPlacement);
             return;
         }
 
@@ -25,6 +31,7 @@ public class EmployeeSlot : MonoBehaviour, IDropHandler
 
         if (!taskCompletion.CanAcceptEmployee(employeeStats))
         {
+            AudioManager.Play(SoundEffect.IncorrectPlacement);
             card.ReturnToHome();
             return;
         }
@@ -52,6 +59,7 @@ public class EmployeeSlot : MonoBehaviour, IDropHandler
         cardRect.anchoredPosition = Vector2.zero;
         cardRect.localRotation = Quaternion.identity;
         cardRect.localScale = new Vector3(slotSize.x / cardSize.x, slotSize.y / cardSize.y, 1f);
+        AudioManager.Play(SoundEffect.CorrectPlacement);
     }
 
     private bool IsValidSlot()
