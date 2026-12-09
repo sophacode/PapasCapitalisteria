@@ -193,7 +193,7 @@ public class EmployeeStats : MonoBehaviour
         TasksCompleted++;
         breakCompletedCallback = onBreakCompleted;
         breakStartedAt = Time.time;
-        breakEndsAt = breakStartedAt - breakLength;
+        breakEndsAt = breakStartedAt - (breakLength * 2);
         breakProgressOverlay.rectTransform.anchorMax = new Vector2(1f, 0f);
         breakProgressOverlay.gameObject.SetActive(true);
         Debug.Log($"Timer begin at {Time.time}. Break ends at: {breakEndsAt}");
