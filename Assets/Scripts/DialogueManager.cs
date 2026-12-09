@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
@@ -58,6 +59,9 @@ public class DialogueManager : MonoBehaviour
     [SerializeField, Min(1f)]
     private float charactersPerSecond = 35f;
 
+    [SerializeField]
+    private bool playOpeningDialogueOnStart = true;
+
     private static readonly DialogueLine[] dialogueLines =
     {
         new DialogueLine("First day in the upper management office...\n\n[Press Spacebar to continue]", Speaker.Frog),
@@ -87,6 +91,8 @@ public class DialogueManager : MonoBehaviour
     private bool dialogueActive;
     private bool isTyping;
     private bool usingDialogueSequence;
+    private DialogueLine[] activeDialogueLines;
+    private Action dialogueSequenceCompleted;
 
     public bool IsDialogueActive => dialogueActive;
 
@@ -167,10 +173,12 @@ public class DialogueManager : MonoBehaviour
             }
         }
 
-        employeeDimOverlay = CreateDimOverlay(employeeOverlayTarget, "Employee Dialogue Overlay");
-        taskScrollViewDimOverlay = CreateDimOverlay(
-            taskScrollViewOverlayTarget,
-            "Task Scroll View Dialogue Overlay");
+        employeeDimOverlay = employeeOverlayTarget != null
+            ? CreateDimOverlay(employeeOverlayTarget, "Employee Dialogue Overlay")
+            : null;
+        taskScrollViewDimOverlay = taskScrollViewOverlayTarget != null
+            ? CreateDimOverlay(taskScrollViewOverlayTarget, "Task Scroll View Dialogue Overlay")
+            : null;
 
         if (dialogueBox != null)
         {
@@ -193,7 +201,7 @@ public class DialogueManager : MonoBehaviour
 
     private void Start()
     {
-        if (dialogueLines != null && dialogueLines.Length > 0)
+        if (playOpeningDialogueOnStart && dialogueLines.Length > 0)
         {
             StartDialogue();
         }
@@ -227,15 +235,63 @@ public class DialogueManager : MonoBehaviour
 
     public void StartDialogue()
     {
-        if (dialogueLines == null || dialogueLines.Length == 0)
+        StartDialogueSequence(dialogueLines, null);
+    }
+
+    public void StartEndingDialogue(
+        bool wasWon,
+        float moneyStatus,
+        float moralsStatus,
+        Action onComplete)
+    {
+        string moneyPercent = Mathf.RoundToInt(Mathf.Clamp01(moneyStatus) * 100f) + "%";
+        string moralsPercent = Mathf.RoundToInt(Mathf.Clamp01(moralsStatus) * 100f) + "%";
+        DialogueLine[] endingLines;
+
+        if (wasWon)
+        {
+            endingLines = new[]
+            {
+                new DialogueLine("Five days in the upper management office. I never thought I'd make it this far.", Speaker.Frog),
+                new DialogueLine("You kept the company running. Final profits: " + moneyPercent + ". Team morale: " + moralsPercent + ".", Speaker.Hawk),
+                new DialogueLine("Maybe this place isn't so different from the pond after all.", Speaker.Frog)
+            };
+        }
+        else
+        {
+            string cause = moneyStatus <= 0f && moralsStatus <= 0f
+                ? "The money is gone, and the mice have lost all hope."
+                : moneyStatus <= 0f
+                    ? "The company has run out of money."
+                    : "The mice have lost all morale.";
+            endingLines = new[]
+            {
+                new DialogueLine(cause, Speaker.Mouse),
+                new DialogueLine("We can't keep this office running like this.", Speaker.Hawk),
+                new DialogueLine("I'm sorry. I'll do better next time.", Speaker.Frog),
+                new DialogueLine("I'm afraid for you there won't be a next time.", Speaker.Hawk),
+                new DialogueLine("No...", Speaker.Frog),
+                new DialogueLine("We are going to have to let you go.", Speaker.Hawk),
+                new DialogueLine("NOOOOOOOOOOOOOOOOOOO!", Speaker.Frog)
+            };
+        }
+
+        StartDialogueSequence(endingLines, onComplete);
+    }
+
+    private void StartDialogueSequence(DialogueLine[] lines, Action onComplete)
+    {
+        if (lines == null || lines.Length == 0)
         {
             Debug.LogError("DialogueManager requires at least one dialogue line.", this);
             return;
         }
 
+        activeDialogueLines = lines;
+        dialogueSequenceCompleted = onComplete;
         currentLineIndex = 0;
         usingDialogueSequence = true;
-        DisplayDialogue(dialogueLines[currentLineIndex]);
+        DisplayDialogue(activeDialogueLines[currentLineIndex]);
     }
 
     public void AdvanceDialogue()
@@ -259,13 +315,17 @@ public class DialogueManager : MonoBehaviour
         }
 
         currentLineIndex++;
-        if (currentLineIndex >= dialogueLines.Length)
+        if (activeDialogueLines == null || currentLineIndex >= activeDialogueLines.Length)
         {
+            Action onComplete = dialogueSequenceCompleted;
+            dialogueSequenceCompleted = null;
+            activeDialogueLines = null;
             CloseDialogue();
+            onComplete?.Invoke();
             return;
         }
 
-        DisplayDialogue(dialogueLines[currentLineIndex]);
+        DisplayDialogue(activeDialogueLines[currentLineIndex]);
     }
 
     public void ShowDialogue(string text)
@@ -303,12 +363,6 @@ public class DialogueManager : MonoBehaviour
         if (dialogueText == null || dialogueBox == null)
         {
             Debug.LogError("DialogueManager requires dialogue text and dialogue box references.", this);
-            return;
-        }
-
-        if (employeeDimOverlay == null || taskScrollViewDimOverlay == null)
-        {
-            Debug.LogError("DialogueManager requires employee and task scroll view overlay targets.", this);
             return;
         }
 
@@ -427,7 +481,6 @@ public class DialogueManager : MonoBehaviour
     {
         if (target == null)
         {
-            Debug.LogError("DialogueManager could not find the overlay target '" + overlayName + "'.", this);
             return null;
         }
 
@@ -515,14 +568,20 @@ public class DialogueManager : MonoBehaviour
 
     private void ShowDimOverlays(bool dimEmployees)
     {
-        employeeDimOverlay.gameObject.SetActive(dimEmployees);
-        if (dimEmployees)
+        if (employeeDimOverlay != null)
         {
-            employeeDimOverlay.transform.SetAsLastSibling();
+            employeeDimOverlay.gameObject.SetActive(dimEmployees);
+            if (dimEmployees)
+            {
+                employeeDimOverlay.transform.SetAsLastSibling();
+            }
         }
 
-        taskScrollViewDimOverlay.gameObject.SetActive(true);
-        taskScrollViewDimOverlay.transform.SetAsLastSibling();
+        if (taskScrollViewDimOverlay != null)
+        {
+            taskScrollViewDimOverlay.gameObject.SetActive(true);
+            taskScrollViewDimOverlay.transform.SetAsLastSibling();
+        }
     }
 
     private void HideDimOverlays()

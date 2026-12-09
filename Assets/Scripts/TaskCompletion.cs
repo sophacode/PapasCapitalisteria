@@ -288,15 +288,6 @@ public class TaskCompletion : MonoBehaviour
         {
             if (taskSpawner != null) { taskSpawner.IncreaseTaskSpawnDelay(); }
         }
-        if (moneySlider.value == 1f && moralsSlider.value == 1f)
-        {
-            Debug.Log("WIN");
-        }
-        if (moneySlider.value == 0f || moralsSlider.value == 0f)
-        {
-            Debug.Log("LOSE");
-        }
-
     }
 
     private void OnDisable()

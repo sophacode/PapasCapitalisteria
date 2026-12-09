@@ -134,6 +134,18 @@ public class GenerateTask : MonoBehaviour
             return;
         }
 
+        if ((moneySlider != null && moneySlider.value <= moneySlider.minValue) ||
+            (moralsSlider != null && moralsSlider.value <= moralsSlider.minValue))
+        {
+            gameCompleted = true;
+            StopTaskGeneration();
+            EndGame.LoadEnding(
+                false,
+                GetSliderStatus(moneySlider),
+                GetSliderStatus(moralsSlider));
+            return;
+        }
+
         float dayElapsed = Time.time - dayStartedAt;
         if (!taskGenerationStopped && dayElapsed >= DayDurationSeconds)
         {
@@ -390,7 +402,10 @@ public class GenerateTask : MonoBehaviour
         if (currentDay >= MaximumDayCount)
         {
             gameCompleted = true;
-            Debug.Log("All five days completed.", this);
+            EndGame.LoadEnding(
+                true,
+                GetSliderStatus(moneySlider),
+                GetSliderStatus(moralsSlider));
             return;
         }
 
