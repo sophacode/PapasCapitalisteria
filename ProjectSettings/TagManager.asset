@@ -11,6 +11,7 @@ TagManager:
   - 
   - Water
   - UI
+  - On Top
   - 
   - 
   - 
@@ -35,8 +36,7 @@ TagManager:
   - 
   - 
   - 
-  - 
-  - 
+  - TOPMOST
   m_SortingLayers:
   - name: Default
     uniqueID: 0

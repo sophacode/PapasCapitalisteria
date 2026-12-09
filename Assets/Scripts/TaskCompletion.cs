@@ -74,6 +74,15 @@ public class TaskCompletion : MonoBehaviour
         requiredEmployeeCount = Mathf.Max(1, count);
     }
 
+    public void EndDay()
+    {
+        taskCompleted = true;
+        taskFailed = true;
+        StopAllCoroutines();
+        ReturnEmployeesToHome();
+        Destroy(gameObject);
+    }
+
     public bool CanAcceptEmployee(EmployeeStats employeeStats)
     {
         if (employeeStats == null)

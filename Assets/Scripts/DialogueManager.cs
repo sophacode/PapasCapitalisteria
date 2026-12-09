@@ -59,7 +59,7 @@ public class DialogueManager : MonoBehaviour
 
     private static readonly DialogueLine[] dialogueLines =
     {
-        new DialogueLine("First day in the upper management office...", Speaker.Frog),
+        new DialogueLine("First day in the upper management office...\n\n[Press Spacebar to continue]", Speaker.Frog),
         new DialogueLine("So different from the pond.", Speaker.Frog),
         new DialogueLine("Welcome to the real world, froggo!", Speaker.Hawk),
         new DialogueLine("You got a lot of tasks to manage over on the left, so make sure you get them all done.", Speaker.Hawk),
@@ -85,6 +85,8 @@ public class DialogueManager : MonoBehaviour
     private bool dialogueActive;
     private bool isTyping;
     private bool usingDialogueSequence;
+
+    public bool IsDialogueActive => dialogueActive;
 
     private void Awake()
     {
