@@ -668,7 +668,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 06995a7fc57b6a9438d1810bc1fca049, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MainMenu
-  gameScene: Game
+  gameScene: SampleScene
   mainPanel: {fileID: 1562784565}
   settingsPanel: {fileID: 947129220}
 --- !u!4 &1223853766
