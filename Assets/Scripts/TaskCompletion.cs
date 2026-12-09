@@ -162,6 +162,7 @@ public class TaskCompletion : MonoBehaviour
             if (employeeStats.TryInterruptBreak())
             {
                 DecreaseMorals(moralsDecreasePerInterruptedBreak);
+                QueueBreakInterruptedDialogue();
             }
 
             employeeWorkRate += employeeStats.GetWorkSpeedMultiplier(taskSkills);
@@ -307,6 +308,23 @@ public class TaskCompletion : MonoBehaviour
             moralsSlider.value - Mathf.Max(MinimumMoralsDeduction, amount),
             moralsSlider.minValue,
             moralsSlider.maxValue);
+    }
+
+    private void QueueBreakInterruptedDialogue()
+    {
+        DialogueManager dialogueManager = FindAnyObjectByType<DialogueManager>();
+        if (dialogueManager == null)
+        {
+            Debug.LogWarning("No DialogueManager found to show the interrupted-break dialogue.", this);
+            return;
+        }
+
+        dialogueManager.QueueDialogue("Ummm... I'm on break right now, but hey, you're the boss..", DialogueManager.Speaker.Mouse);
+        dialogueManager.QueueDialogue("Just this once, Mr Mouse. Helping the company now will benefit us all.", DialogueManager.Speaker.Frog);
+        dialogueManager.QueueDialogue("Once? The last guy got fired because it was never 'just once'.", DialogueManager.Speaker.Mouse);
+        dialogueManager.QueueDialogue("The morale dropped so low most of us quit.", DialogueManager.Speaker.Mouse);
+        dialogueManager.QueueDialogue("Ah, I see. I'll do my best to keep all of your morale up.", DialogueManager.Speaker.Frog);
+        dialogueManager.QueueDialogue("Helping you helps (me/us/the company).", DialogueManager.Speaker.Frog);
     }
 
     private Action CreateFullBreakReward()
