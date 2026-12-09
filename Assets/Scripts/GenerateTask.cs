@@ -181,9 +181,10 @@ public class GenerateTask : MonoBehaviour
         }
 
         int nextTaskNumber = tasksSpawned + 1;
-        int activeEmployeeCount = FindObjectsByType<EmployeeStats>(FindObjectsSortMode.None).Length;
-        int hireTaskInterval = activeEmployeeCount > 10 ? 20 : 5;
-        bool isHireMouseTask = currentRound == 1 && nextTaskNumber % hireTaskInterval == 0;
+        int activeEmployeeCount = GenerateEmployee.GetActiveEmployeeCount();
+        bool isHireMouseTask = currentRound == 1 &&
+            activeEmployeeCount < GenerateEmployee.MaximumEmployeeCount &&
+            nextTaskNumber % 5 == 0;
         if (isHireMouseTask && employeeGenerator == null)
         {
             employeeGenerator = FindAnyObjectByType<GenerateEmployee>();

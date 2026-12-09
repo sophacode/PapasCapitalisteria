@@ -12,6 +12,7 @@ public class TaskCompletion : MonoBehaviour
     private const float FailedTaskMoneyLossFraction = 0.15f;
     private const float FailureFlashDuration = 1.5f;
     private const float FailureFlashInterval = 0.15f;
+    private const float MinimumMoralsDeduction = 0.01f;
 
     [SerializeField, Min(0.1f)]
     private float secondsToCompleteWithOneSlot = 30f;
@@ -22,7 +23,10 @@ public class TaskCompletion : MonoBehaviour
     [SerializeField, Min(0f)]
     private float moneyIncreasePerCompletedTask = 0.05f;
 
-    [SerializeField, Min(0f)]
+    [SerializeField, Min(MinimumMoralsDeduction)]
+    private float moralsDecreasePerCompletedTask = 0.05f;
+
+    [SerializeField, Min(MinimumMoralsDeduction)]
     private float moralsDecreasePerInterruptedBreak = 0.05f;
 
     [SerializeField, Min(0f)]
@@ -146,17 +150,7 @@ public class TaskCompletion : MonoBehaviour
             assignedEmployeeCount++;
             if (employeeStats.TryInterruptBreak())
             {
-                if (moralsSlider == null)
-                {
-                    Debug.LogError("TaskCompletion requires a MoralsSlider to apply the break penalty.", this);
-                }
-                else
-                {
-                    moralsSlider.value = Mathf.Clamp(
-                        moralsSlider.value - moralsDecreasePerInterruptedBreak,
-                        moralsSlider.minValue,
-                        moralsSlider.maxValue);
-                }
+                DecreaseMorals(moralsDecreasePerInterruptedBreak);
             }
 
             employeeWorkRate += employeeStats.GetWorkSpeedMultiplier(taskSkills);
@@ -210,7 +204,7 @@ public class TaskCompletion : MonoBehaviour
                 moneySlider.value + moneyIncreasePerCompletedTask,
                 moneySlider.minValue,
                 moneySlider.maxValue);
-            moralsSlider.value = Mathf.Clamp(moralsSlider.value - moralsDecreasePerInterruptedBreak, moneySlider.minValue, moneySlider.maxValue);
+            DecreaseMorals(moralsDecreasePerCompletedTask);
             Action fullBreakReward = CreateFullBreakReward();
             foreach (EmployeeSlot slot in employeeSlots)
             {
@@ -283,6 +277,20 @@ public class TaskCompletion : MonoBehaviour
             Debug.Log("LOSE");
         }
 
+    }
+
+    private void DecreaseMorals(float amount)
+    {
+        if (moralsSlider == null)
+        {
+            Debug.LogError("TaskCompletion requires a MoralsSlider to apply the morale deduction.", this);
+            return;
+        }
+
+        moralsSlider.value = Mathf.Clamp(
+            moralsSlider.value - Mathf.Max(MinimumMoralsDeduction, amount),
+            moralsSlider.minValue,
+            moralsSlider.maxValue);
     }
 
     private Action CreateFullBreakReward()

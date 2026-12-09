@@ -4,12 +4,15 @@ using UnityEngine;
 public class GenerateEmployee : MonoBehaviour
 {
     private const int StartingEmployeeCount = 2;
+    public const int MaximumEmployeeCount = 7;
 
     public GameObject employeeCardPrefab;
     public RectTransform employeeParent;
 
-    private readonly List<Rect> reservedEmployeePositions = new List<Rect>();
-    private bool employeePositionsInitialized;
+    public static int GetActiveEmployeeCount()
+    {
+        return FindObjectsByType<EmployeeStats>(FindObjectsSortMode.None).Length;
+    }
 
     private void Start()
     {
@@ -59,10 +62,6 @@ public class GenerateEmployee : MonoBehaviour
             hasPeopleSkilledStartingEmployee = true;
         }
 
-        reservedEmployeePositions.Clear();
-        employeePositionsInitialized = false;
-        InitializeEmployeePositionReservations();
-
         for (int i = existingEmployees.Count; i < StartingEmployeeCount; i++)
         {
             bool ensurePeopleSkill = !hasPeopleSkilledStartingEmployee;
@@ -73,13 +72,18 @@ public class GenerateEmployee : MonoBehaviour
 
     public void SpawnEmployeeCard(bool ensurePeopleSkill = false)
     {
+        if (GetActiveEmployeeCount() >= MaximumEmployeeCount)
+        {
+            Debug.LogWarning($"Cannot spawn an employee; the limit is {MaximumEmployeeCount}.", this);
+            return;
+        }
+
         if (employeeCardPrefab == null || employeeParent == null)
         {
             Debug.LogError("Missing employee card prefab or employee parent reference. Assign them in the Inspector.", this);
             return;
         }
 
-        InitializeEmployeePositionReservations();
         GameObject newEmployeeCard = Instantiate(employeeCardPrefab, employeeParent);
         EmployeeStats employeeStats = newEmployeeCard.GetComponent<EmployeeStats>();
 
@@ -107,28 +111,6 @@ public class GenerateEmployee : MonoBehaviour
         draggableCard.SetHomeAnchoredPosition(homePosition);
     }
 
-    private void InitializeEmployeePositionReservations()
-    {
-        if (employeePositionsInitialized)
-        {
-            return;
-        }
-
-        foreach (Transform child in employeeParent)
-        {
-            if (!child.gameObject.activeSelf ||
-                child.GetComponent<DraggableCard>() == null ||
-                !(child is RectTransform rectTransform))
-            {
-                continue;
-            }
-
-            reservedEmployeePositions.Add(GetEmployeeCardBounds(rectTransform, rectTransform.anchoredPosition));
-        }
-
-        employeePositionsInitialized = true;
-    }
-
     private bool TryGetRandomEmployeePosition(RectTransform employeeRect, out Vector2 position)
     {
         Rect canvasRect = employeeParent.rect;
@@ -148,20 +130,8 @@ public class GenerateEmployee : MonoBehaviour
         for (int attempt = 0; attempt < 100; attempt++)
         {
             Vector2 candidate = new Vector2(Random.Range(minX, maxX), Random.Range(minY, maxY));
-            Rect candidateBounds = GetEmployeeCardBounds(employeeRect, candidate);
-            bool overlapsExistingCard = false;
-            foreach (Rect reservedBounds in reservedEmployeePositions)
+            if (!OverlapsAnotherEmployee(employeeRect, candidate))
             {
-                if (candidateBounds.Overlaps(reservedBounds))
-                {
-                    overlapsExistingCard = true;
-                    break;
-                }
-            }
-
-            if (!overlapsExistingCard)
-            {
-                reservedEmployeePositions.Add(candidateBounds);
                 position = candidate;
                 return true;
             }
@@ -169,8 +139,37 @@ public class GenerateEmployee : MonoBehaviour
 
         Debug.LogWarning("No clear employee card position was found; spawning at a random in-bounds position.", this);
         position = new Vector2(Random.Range(minX, maxX), Random.Range(minY, maxY));
-        reservedEmployeePositions.Add(GetEmployeeCardBounds(employeeRect, position));
         return true;
+    }
+
+    public Vector2 GetRandomEmployeePosition(RectTransform employeeRect)
+    {
+        if (TryGetRandomEmployeePosition(employeeRect, out Vector2 position))
+        {
+            return position;
+        }
+
+        return employeeParent != null ? employeeParent.rect.center : Vector2.zero;
+    }
+
+    private bool OverlapsAnotherEmployee(RectTransform employeeRect, Vector2 position)
+    {
+        Rect candidateBounds = GetEmployeeCardBounds(employeeRect, position);
+        foreach (Transform child in employeeParent)
+        {
+            if (child == employeeRect.transform || !child.gameObject.activeSelf ||
+                child.GetComponent<DraggableCard>() == null || !(child is RectTransform otherRect))
+            {
+                continue;
+            }
+
+            if (candidateBounds.Overlaps(GetEmployeeCardBounds(otherRect, otherRect.anchoredPosition)))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static Rect GetEmployeeCardBounds(RectTransform employeeRect, Vector2 position)

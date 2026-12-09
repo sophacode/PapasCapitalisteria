@@ -92,9 +92,12 @@ public class DraggableCard : MonoBehaviour, IBeginDragHandler, IDragHandler, IEn
         rectTransform.anchorMax = homeAnchorMax;
         rectTransform.pivot = homePivot;
         rectTransform.sizeDelta = homeSizeDelta;
-        rectTransform.anchoredPosition = homeAnchoredPosition;
         rectTransform.localScale = homeLocalScale;
         rectTransform.localRotation = homeLocalRotation;
+        GenerateEmployee employeeGenerator = FindAnyObjectByType<GenerateEmployee>();
+        rectTransform.anchoredPosition = employeeGenerator != null
+            ? employeeGenerator.GetRandomEmployeePosition(rectTransform)
+            : homeAnchoredPosition;
         rectTransform.SetSiblingIndex(homeSiblingIndex);
         canvas = GetComponentInParent<Canvas>();
         IsBeingDragged = false;
@@ -122,6 +125,10 @@ public class DraggableCard : MonoBehaviour, IBeginDragHandler, IDragHandler, IEn
             {
                 ReturnToHome();
             }
+            else if (originalParent == homeParent && homeParent != null)
+            {
+                PlaceAtReleasedPositionWithinHome();
+            }
             else
             {
                 rectTransform.SetParent(originalParent, false);
@@ -133,6 +140,39 @@ public class DraggableCard : MonoBehaviour, IBeginDragHandler, IDragHandler, IEn
         }
 
         IsBeingDragged = false;
+    }
+
+    private void PlaceAtReleasedPositionWithinHome()
+    {
+        Vector3 releasedWorldPosition = rectTransform.position;
+        rectTransform.SetParent(homeParent, false);
+        rectTransform.anchorMin = homeAnchorMin;
+        rectTransform.anchorMax = homeAnchorMax;
+        rectTransform.pivot = homePivot;
+        rectTransform.sizeDelta = homeSizeDelta;
+        rectTransform.localScale = homeLocalScale;
+        rectTransform.localRotation = homeLocalRotation;
+        rectTransform.position = releasedWorldPosition;
+
+        RectTransform homeRect = homeParent as RectTransform;
+        if (homeRect == null)
+        {
+            rectTransform.anchoredPosition = homeAnchoredPosition;
+            return;
+        }
+
+        Vector3 localPosition = homeRect.InverseTransformPoint(rectTransform.position);
+        float halfWidth = rectTransform.rect.width * Mathf.Abs(rectTransform.localScale.x) * 0.5f;
+        float halfHeight = rectTransform.rect.height * Mathf.Abs(rectTransform.localScale.y) * 0.5f;
+        localPosition.x = Mathf.Clamp(
+            localPosition.x,
+            homeRect.rect.xMin + halfWidth,
+            homeRect.rect.xMax - halfWidth);
+        localPosition.y = Mathf.Clamp(
+            localPosition.y,
+            homeRect.rect.yMin + halfHeight,
+            homeRect.rect.yMax - halfHeight);
+        rectTransform.position = homeRect.TransformPoint(localPosition);
     }
 
     private Vector3 GetHomeScaleOnCanvas()
