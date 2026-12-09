@@ -11,18 +11,27 @@ public class GenerateTask : MonoBehaviour
     private const float TaskSpawnDelayRange = 10f;
     private const float TaskSpawnDelayReductionPerHire = 1f;
     private const float MinimumTaskSpawnDelay = 3f;
+    private const float InitialTaskSpawnDelay = 15f;
+    private const float TaskSpawnDelayReductionPerRound = 2f;
+    private const int MaximumRoundCount = 5;
 
     private sealed class TaskDefinition
     {
         public readonly string Name;
         public readonly EmployeeSkill RelevantSkills;
         public readonly int RequiredEmployeeCount;
+        public readonly bool ScaleEmployeeCountWithRound;
 
-        public TaskDefinition(string name, EmployeeSkill relevantSkills, int requiredEmployeeCount = 1)
+        public TaskDefinition(
+            string name,
+            EmployeeSkill relevantSkills,
+            int requiredEmployeeCount = 1,
+            bool scaleEmployeeCountWithRound = false)
         {
             Name = name;
             RelevantSkills = relevantSkills;
             RequiredEmployeeCount = requiredEmployeeCount;
+            ScaleEmployeeCountWithRound = scaleEmployeeCountWithRound;
         }
     }
 
@@ -34,7 +43,7 @@ public class GenerateTask : MonoBehaviour
         new TaskDefinition("get moar paper", EmployeeSkill.None),
         new TaskDefinition("fix da printer", EmployeeSkill.Tech | EmployeeSkill.Intelligence),
         new TaskDefinition("calling investirs", EmployeeSkill.Intelligence | EmployeeSkill.People),
-        new TaskDefinition("go to meeting", EmployeeSkill.Efficiency | EmployeeSkill.People, 2),
+        new TaskDefinition("go to meeting", EmployeeSkill.Efficiency | EmployeeSkill.People, 2, true),
         new TaskDefinition("trade stoks", EmployeeSkill.Intelligence | EmployeeSkill.People)
     };
 
@@ -44,9 +53,12 @@ public class GenerateTask : MonoBehaviour
     private int previousTaskIndex = -1;
     private int consecutiveTaskCount;
     private int tasksSpawned;
-    private float currentMinimumTaskSpawnDelay = 15f;
+    private int currentRound = 1;
+    private float currentMinimumTaskSpawnDelay = InitialTaskSpawnDelay;
     private Coroutine taskSpawningCoroutine;
     private bool hadTasksOnScreen;
+    private bool roundCompletionPending;
+    private bool gameCompleted;
 
     [Header("UI References")]
     public ScrollRect scrollRect;
@@ -64,14 +76,31 @@ public class GenerateTask : MonoBehaviour
 
     private void Update()
     {
+        if (gameCompleted)
+        {
+            return;
+        }
+
         if (contentPanel == null)
         {
             return;
         }
 
+        if (moneySlider != null && moralsSlider != null &&
+            moneySlider.value >= 1f && moralsSlider.value >= 1f)
+        {
+            roundCompletionPending = true;
+        }
+
         if (HasActiveTask())
         {
             hadTasksOnScreen = true;
+            return;
+        }
+
+        if (roundCompletionPending)
+        {
+            CompleteRound();
             return;
         }
 
@@ -97,7 +126,7 @@ public class GenerateTask : MonoBehaviour
             yield return new WaitForSeconds(Random.Range(
                 currentMinimumTaskSpawnDelay,
                 currentMinimumTaskSpawnDelay + TaskSpawnDelayRange));
-            if (SpawnTask())
+            if (!roundCompletionPending && !gameCompleted && SpawnTask())
             {
                 hadTasksOnScreen = true;
             }
@@ -154,7 +183,7 @@ public class GenerateTask : MonoBehaviour
         int nextTaskNumber = tasksSpawned + 1;
         int activeEmployeeCount = FindObjectsByType<EmployeeStats>(FindObjectsSortMode.None).Length;
         int hireTaskInterval = activeEmployeeCount > 10 ? 20 : 5;
-        bool isHireMouseTask = nextTaskNumber % hireTaskInterval == 0;
+        bool isHireMouseTask = currentRound == 1 && nextTaskNumber % hireTaskInterval == 0;
         if (isHireMouseTask && employeeGenerator == null)
         {
             employeeGenerator = FindAnyObjectByType<GenerateEmployee>();
@@ -176,6 +205,7 @@ public class GenerateTask : MonoBehaviour
         }
 
         taskCompletion.ConfigureOutcomeSliders(moneySlider, moralsSlider);
+        taskCompletion.ConfigureRoundDifficulty(currentRound);
         TaskDefinition taskDefinition;
         if (isHireMouseTask)
         {
@@ -190,7 +220,10 @@ public class GenerateTask : MonoBehaviour
         }
 
         taskCompletion.ConfigureTaskSkills(taskDefinition.RelevantSkills);
-        taskCompletion.ConfigureRequiredEmployeeCount(taskDefinition.RequiredEmployeeCount);
+        int requiredEmployeeCount = taskDefinition.ScaleEmployeeCountWithRound
+            ? Mathf.Max(taskDefinition.RequiredEmployeeCount, currentRound)
+            : taskDefinition.RequiredEmployeeCount;
+        taskCompletion.ConfigureRequiredEmployeeCount(requiredEmployeeCount);
 
         Transform taskLabelTransform = newItem.transform.Find(TaskLabelName);
         TextMeshProUGUI taskLabel = taskLabelTransform != null
@@ -226,6 +259,44 @@ public class GenerateTask : MonoBehaviour
         Canvas.ForceUpdateCanvases();
         scrollRect.verticalNormalizedPosition = 1f; // 0 = bottom, 1 = top
         return true;
+    }
+
+    private void CompleteRound()
+    {
+        if (currentRound >= MaximumRoundCount)
+        {
+            gameCompleted = true;
+            if (taskSpawningCoroutine != null)
+            {
+                StopCoroutine(taskSpawningCoroutine);
+                taskSpawningCoroutine = null;
+            }
+
+            Debug.Log("All five rounds completed.", this);
+            return;
+        }
+
+        currentRound++;
+        tasksSpawned = 0;
+        previousTaskIndex = -1;
+        consecutiveTaskCount = 0;
+        roundCompletionPending = false;
+        hadTasksOnScreen = false;
+
+        currentMinimumTaskSpawnDelay = Mathf.Max(
+            MinimumTaskSpawnDelay,
+            InitialTaskSpawnDelay - (currentRound - 1) * TaskSpawnDelayReductionPerRound);
+        moneySlider.value = Mathf.Lerp(moneySlider.minValue, moneySlider.maxValue, 0.5f);
+        moralsSlider.value = Mathf.Lerp(moralsSlider.minValue, moralsSlider.maxValue, 0.5f);
+
+        if (taskSpawningCoroutine != null)
+        {
+            StopCoroutine(taskSpawningCoroutine);
+        }
+
+        hadTasksOnScreen = SpawnTask();
+        taskSpawningCoroutine = StartCoroutine(SpawnTasksAutomatically());
+        Debug.Log($"Starting round {currentRound} of {MaximumRoundCount}.", this);
     }
 
     private bool HasActiveTask()

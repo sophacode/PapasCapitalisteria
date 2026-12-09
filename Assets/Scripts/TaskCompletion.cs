@@ -53,6 +53,13 @@ public class TaskCompletion : MonoBehaviour
         moralsSlider = morals;
     }
 
+    public void ConfigureRoundDifficulty(int round)
+    {
+        float difficultyMultiplier = 1f + round * 0.15f;
+        secondsToCompleteWithOneSlot *= difficultyMultiplier;
+        secondsToFailUnstaffed /= difficultyMultiplier;
+    }
+
     public void ConfigureTaskSkills(EmployeeSkill skills)
     {
         taskSkills = skills;
@@ -256,7 +263,7 @@ public class TaskCompletion : MonoBehaviour
             StartCoroutine(FlashFailureThenDestroy(GetAssignedEmployeeCards(), null));
         }
 
-        if (moneySlider.value > 0.75f && moralsSlider.value > 0.75f)
+        if ((moneySlider.value > 0.75f && moralsSlider.value > 0.75f) || (moneySlider.value + moralsSlider.value > 1.5f))
         {
             if (taskSpawner != null)
             {

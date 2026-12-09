@@ -174,7 +174,7 @@ public class EmployeeStats : MonoBehaviour
     {
         TasksCompleted++;
         breakCompletedCallback = onBreakCompleted;
-        breakEndsAt = Time.time - (breakLength * 2);
+        breakEndsAt = Time.time - breakLength;
         Debug.Log($"Timer begin at {Time.time}. Break ends at: {breakEndsAt}");
     }
 
