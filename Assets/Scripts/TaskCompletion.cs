@@ -77,15 +77,6 @@ public class TaskCompletion : MonoBehaviour
         requiredEmployeeCount = Mathf.Max(1, count);
     }
 
-    public void EndDay()
-    {
-        taskCompleted = true;
-        taskFailed = true;
-        StopAllCoroutines();
-        ReturnEmployeesToHome();
-        Destroy(gameObject);
-    }
-
     public bool CanAcceptEmployee(EmployeeStats employeeStats)
     {
         if (employeeStats == null)
@@ -100,6 +91,11 @@ public class TaskCompletion : MonoBehaviour
     public void ConfigureEmployeeReward(GenerateEmployee employeeGenerator, GenerateTask taskGenerator)
     {
         employeeReward = employeeGenerator;
+        taskSpawner = taskGenerator;
+    }
+
+    public void ConfigureTaskSpawner(GenerateTask taskGenerator)
+    {
         taskSpawner = taskGenerator;
     }
 
@@ -173,7 +169,7 @@ public class TaskCompletion : MonoBehaviour
 
         if (assignedEmployeeCount < requiredEmployeeCount)
         {
-            employeeWorkRate *= (float)assignedEmployeeCount / requiredEmployeeCount;
+            employeeWorkRate = 0f;
         }
 
         float progressBeforeUpdate = progressSlider.value;
@@ -218,6 +214,7 @@ public class TaskCompletion : MonoBehaviour
             }
 
             taskCompleted = true;
+            taskSpawner?.EnsureTaskAvailable(this);
             AudioManager.Play(SoundEffect.TaskCompleted);
             progressFillImage.color = new Color(1f, 0.75f, 0.1f, 1f);
             completionText.gameObject.SetActive(true);
@@ -255,6 +252,7 @@ public class TaskCompletion : MonoBehaviour
         if (redProgress >= 1f && employeeWorkRate <= 0f)
         {
             taskFailed = true;
+            taskSpawner?.EnsureTaskAvailable(this);
             AudioManager.Play(SoundEffect.TaskFailed);
             failureText.gameObject.SetActive(true);
             if (moneySlider == null)

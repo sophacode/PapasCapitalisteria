@@ -14,9 +14,9 @@ public class GenerateTask : MonoBehaviour
     private const float InitialTaskSpawnDelay = 15f;
     private const float TaskSpawnDelayReductionPerRound = 2f;
     private const float DayDurationSeconds = 120f;
-    private const float TaskGenerationDurationSeconds = 90f;
     private const int MaximumDayCount = 5;
     private const float DayDisplayDurationSeconds = 3f;
+    private const string DayLabelObjectName = "Day Label";
 
     private GameObject dayCanvas;
 
@@ -74,9 +74,12 @@ public class GenerateTask : MonoBehaviour
     private bool hadTasksOnScreen;
     private bool taskGenerationStopped;
     private bool dayEnding;
+    private bool dayResultsStarted;
     private bool gameCompleted;
     private TextMeshProUGUI dayLabel;
     private Coroutine dayDisplayCoroutine;
+    private float previousMoneyStatus;
+    private float previousMoralsStatus;
 
     [Header("UI References")]
     public ScrollRect scrollRect;
@@ -89,14 +92,39 @@ public class GenerateTask : MonoBehaviour
     private void Start()
     {
         InitializeDayDisplay();
+        previousMoneyStatus = GetSliderStatus(moneySlider);
+        previousMoralsStatus = GetSliderStatus(moralsSlider);
+        if (moneySlider != null)
+        {
+            moneySlider.onValueChanged.AddListener(OnMoneySliderChanged);
+        }
+
+        if (moralsSlider != null)
+        {
+            moralsSlider.onValueChanged.AddListener(OnMoralsSliderChanged);
+        }
+
         dayStartedAt = Time.time;
         hadTasksOnScreen = SpawnTask();
         taskSpawningCoroutine = StartCoroutine(SpawnTasksAutomatically());
     }
 
+    private void OnDestroy()
+    {
+        if (moneySlider != null)
+        {
+            moneySlider.onValueChanged.RemoveListener(OnMoneySliderChanged);
+        }
+
+        if (moralsSlider != null)
+        {
+            moralsSlider.onValueChanged.RemoveListener(OnMoralsSliderChanged);
+        }
+    }
+
     private void Update()
     {
-        if (gameCompleted || dayEnding)
+        if (gameCompleted)
         {
             return;
         }
@@ -107,14 +135,19 @@ public class GenerateTask : MonoBehaviour
         }
 
         float dayElapsed = Time.time - dayStartedAt;
-        if (!taskGenerationStopped && dayElapsed >= TaskGenerationDurationSeconds)
+        if (!taskGenerationStopped && dayElapsed >= DayDurationSeconds)
         {
             StopTaskGeneration();
+            dayEnding = true;
         }
 
-        if (dayElapsed >= DayDurationSeconds)
+        if (dayEnding)
         {
-            EndDay();
+            if (!dayResultsStarted && !HasActiveTask())
+            {
+                ShowDayResults();
+            }
+
             return;
         }
 
@@ -149,9 +182,10 @@ public class GenerateTask : MonoBehaviour
             yield return new WaitForSeconds(Random.Range(
                 currentMinimumTaskSpawnDelay,
                 currentMinimumTaskSpawnDelay + TaskSpawnDelayRange));
-            if (Time.time - dayStartedAt >= TaskGenerationDurationSeconds)
+            if (Time.time - dayStartedAt >= DayDurationSeconds)
             {
                 StopTaskGeneration();
+                dayEnding = true;
                 yield break;
             }
 
@@ -236,6 +270,7 @@ public class GenerateTask : MonoBehaviour
 
         taskCompletion.ConfigureOutcomeSliders(moneySlider, moralsSlider);
         taskCompletion.ConfigureRoundDifficulty(currentDay);
+        taskCompletion.ConfigureTaskSpawner(this);
         TaskDefinition taskDefinition;
         if (isHireMouseTask)
         {
@@ -251,7 +286,7 @@ public class GenerateTask : MonoBehaviour
 
         taskCompletion.ConfigureTaskSkills(taskDefinition.RelevantSkills);
         int requiredEmployeeCount = taskDefinition.ScaleEmployeeCountWithRound
-            ? Mathf.Max(taskDefinition.RequiredEmployeeCount, currentDay)
+            ? Mathf.Max(2, Mathf.Min(currentDay, activeEmployeeCount))
             : taskDefinition.RequiredEmployeeCount;
         taskCompletion.ConfigureRequiredEmployeeCount(requiredEmployeeCount);
 
@@ -300,20 +335,29 @@ public class GenerateTask : MonoBehaviour
         }
     }
 
-    private void EndDay()
+    public void EnsureTaskAvailable(TaskCompletion endingTask)
     {
-        dayEnding = true;
-        StopTaskGeneration();
-
-        TaskCompletion[] activeTasks = contentPanel.GetComponentsInChildren<TaskCompletion>(true);
-        foreach (TaskCompletion task in activeTasks)
+        if (gameCompleted || dayEnding || taskGenerationStopped || contentPanel == null)
         {
-            if (task != null && task.gameObject.activeInHierarchy)
+            return;
+        }
+
+        for (int i = 0; i < contentPanel.childCount; i++)
+        {
+            Transform child = contentPanel.GetChild(i);
+            TaskCompletion activeTask = child.GetComponent<TaskCompletion>();
+            if (child.gameObject.activeInHierarchy && activeTask != null && activeTask != endingTask)
             {
-                task.EndDay();
+                return;
             }
         }
 
+        hadTasksOnScreen = SpawnTask();
+    }
+
+    private void ShowDayResults()
+    {
+        dayResultsStarted = true;
         float moneyStatus = GetSliderStatus(moneySlider);
         float moralsStatus = GetSliderStatus(moralsSlider);
         int score = Mathf.RoundToInt((moneyStatus + moralsStatus) * 50f);
@@ -326,7 +370,7 @@ public class GenerateTask : MonoBehaviour
             return;
         }
 
-        dialogueManager.ShowDialogue(resultDialogue, DialogueManager.Speaker.Hawk);
+        dialogueManager.QueueDialogue(resultDialogue, DialogueManager.Speaker.Hawk);
         StartCoroutine(WaitForResultsDialogue(dialogueManager));
     }
 
@@ -357,18 +401,56 @@ public class GenerateTask : MonoBehaviour
         hadTasksOnScreen = false;
         taskGenerationStopped = false;
         dayEnding = false;
+        dayResultsStarted = false;
 
         currentMinimumTaskSpawnDelay = Mathf.Max(
             MinimumTaskSpawnDelay,
             InitialTaskSpawnDelay - (currentDay - 1) * TaskSpawnDelayReductionPerRound);
-        moneySlider.value = Mathf.Lerp(moneySlider.minValue, moneySlider.maxValue, 0.5f);
-        moralsSlider.value = Mathf.Lerp(moralsSlider.minValue, moralsSlider.maxValue, 0.5f);
         dayStartedAt = Time.time;
         UpdateDayDisplay();
 
         hadTasksOnScreen = SpawnTask();
         taskSpawningCoroutine = StartCoroutine(SpawnTasksAutomatically());
         Debug.Log($"Starting day {currentDay} of {MaximumDayCount}.", this);
+    }
+
+    private void OnMoneySliderChanged(float value)
+    {
+        float currentStatus = Mathf.InverseLerp(moneySlider.minValue, moneySlider.maxValue, value);
+        if (previousMoneyStatus >= 0.25f && currentStatus < 0.25f)
+        {
+            QueueStatusDialogue("Profits are falling below 25%. Get the numbers back up!", DialogueManager.Speaker.Hawk);
+        }
+        else if (previousMoneyStatus <= 0.75f && currentStatus > 0.75f)
+        {
+            QueueStatusDialogue("Profits are looking strong. Well done!", DialogueManager.Speaker.Hawk);
+        }
+
+        previousMoneyStatus = currentStatus;
+    }
+
+    private void OnMoralsSliderChanged(float value)
+    {
+        float currentStatus = Mathf.InverseLerp(moralsSlider.minValue, moralsSlider.maxValue, value);
+        if (previousMoralsStatus >= 0.25f && currentStatus < 0.25f)
+        {
+            QueueStatusDialogue("The mice are exhausted and unhappy. This is not okay!", DialogueManager.Speaker.Mouse);
+        }
+        else if (previousMoralsStatus <= 0.75f && currentStatus > 0.75f)
+        {
+            QueueStatusDialogue("The mice are in good spirits. Excellent work!", DialogueManager.Speaker.Hawk);
+        }
+
+        previousMoralsStatus = currentStatus;
+    }
+
+    private void QueueStatusDialogue(string text, DialogueManager.Speaker speaker)
+    {
+        DialogueManager dialogueManager = FindAnyObjectByType<DialogueManager>();
+        if (dialogueManager != null)
+        {
+            dialogueManager.QueueDialogue(text, speaker);
+        }
     }
 
     private void InitializeDayDisplay()
@@ -403,14 +485,44 @@ public class GenerateTask : MonoBehaviour
         dayCanvasRect.sizeDelta = new Vector2(220f, 64f);
         dayCanvasRect.localScale = Vector3.one;
 
-        dayLabel = dayCanvas.GetComponent<TextMeshProUGUI>();
+        Image dayCanvasImage = dayCanvas.GetComponent<Image>();
+        if (dayCanvasImage == null)
+        {
+            dayCanvasImage = dayCanvas.AddComponent<Image>();
+        }
+
+        dayCanvasImage.raycastTarget = false;
+
+        Transform dayLabelTransform = dayCanvas.transform.Find(DayLabelObjectName);
+        if (dayLabelTransform == null)
+        {
+            GameObject dayLabelObject = new GameObject(
+                DayLabelObjectName,
+                typeof(RectTransform),
+                typeof(CanvasRenderer),
+                typeof(TextMeshProUGUI));
+            dayLabelTransform = dayLabelObject.transform;
+            dayLabelTransform.SetParent(dayCanvas.transform, false);
+        }
+
+        RectTransform dayLabelRect = dayLabelTransform as RectTransform;
+        if (dayLabelRect != null)
+        {
+            dayLabelRect.anchorMin = Vector2.zero;
+            dayLabelRect.anchorMax = Vector2.one;
+            dayLabelRect.offsetMin = Vector2.zero;
+            dayLabelRect.offsetMax = Vector2.zero;
+            dayLabelRect.localScale = Vector3.one;
+        }
+
+        dayLabel = dayLabelTransform.GetComponent<TextMeshProUGUI>();
         if (dayLabel == null)
         {
-            dayLabel = dayCanvas.AddComponent<TextMeshProUGUI>();
+            dayLabel = dayLabelTransform.gameObject.AddComponent<TextMeshProUGUI>();
         }
 
         dayLabel.alignment = TextAlignmentOptions.Center;
-        dayLabel.fontSize = 300f;
+        dayLabel.fontSize = 30f;
         dayLabel.fontStyle = FontStyles.Bold;
         dayLabel.textWrappingMode = TextWrappingModes.NoWrap;
         dayLabel.raycastTarget = false;

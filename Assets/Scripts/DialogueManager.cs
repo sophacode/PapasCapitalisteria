@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -74,6 +75,7 @@ public class DialogueManager : MonoBehaviour
         new DialogueLine("No problem. Just keep our profits up and you'll do just fine.", Speaker.Hawk)
     };
 
+    private readonly Queue<DialogueLine> pendingDialogues = new Queue<DialogueLine>();
     private Image employeeDimOverlay;
     private Image taskScrollViewDimOverlay;
     private int currentLineIndex;
@@ -277,6 +279,25 @@ public class DialogueManager : MonoBehaviour
         DisplayDialogue(new DialogueLine(text, speaker));
     }
 
+    public void QueueDialogue(string text, Speaker speaker)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            Debug.LogError("Cannot queue an empty dialogue line.", this);
+            return;
+        }
+
+        DialogueLine line = new DialogueLine(text, speaker);
+        if (dialogueActive || pendingDialogues.Count > 0)
+        {
+            pendingDialogues.Enqueue(line);
+            return;
+        }
+
+        usingDialogueSequence = false;
+        DisplayDialogue(line);
+    }
+
     private void DisplayDialogue(DialogueLine line)
     {
         if (dialogueText == null || dialogueBox == null)
@@ -364,6 +385,17 @@ public class DialogueManager : MonoBehaviour
         Time.timeScale = previousTimeScale;
         dialogueActive = false;
         usingDialogueSequence = false;
+
+        if (pendingDialogues.Count > 0)
+        {
+            DisplayQueuedDialogue(pendingDialogues.Dequeue());
+        }
+    }
+
+    private void DisplayQueuedDialogue(DialogueLine line)
+    {
+        usingDialogueSequence = false;
+        DisplayDialogue(line);
     }
 
     private void UpdateTypewriter()
