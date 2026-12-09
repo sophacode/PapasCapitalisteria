@@ -1,6 +1,7 @@
 using System;
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 [System.Flags]
 public enum EmployeeSkill
@@ -15,6 +16,8 @@ public enum EmployeeSkill
 public class EmployeeStats : MonoBehaviour
 {
     private const float SpeedMultiplierPerRank = 0.1f;
+    private const float BreakOverlayAlpha = 0.45f;
+
     private System.Random rnd = new System.Random();
 
     [SerializeField, Range(-3, 3)]
@@ -33,22 +36,37 @@ public class EmployeeStats : MonoBehaviour
     private int breakLength = -3;
 
     private TextMeshProUGUI cvText;
+    private RawImage breakProgressOverlay;
 
     private int TasksCompleted = 0;
+    private float breakStartedAt;
     private float breakEndsAt;
     private Action breakCompletedCallback;
 
     private void Awake()
     {
         RandomizeStats();
+        CreateBreakProgressOverlay();
     }
 
     private void Update()
     {
-        if (breakEndsAt > 0f && Time.time >= breakEndsAt)
+        if (breakEndsAt <= 0f)
+        {
+            return;
+        }
+
+        if (Time.time >= breakEndsAt)
         {
             CompleteBreak();
+            return;
         }
+
+        float breakDuration = breakEndsAt - breakStartedAt;
+        float breakProgress = breakDuration > 0f
+            ? Mathf.Clamp01((Time.time - breakStartedAt) / breakDuration)
+            : 1f;
+        breakProgressOverlay.rectTransform.anchorMax = new Vector2(1f, breakProgress);
     }
 
     public void RandomizeStats()
@@ -174,8 +192,33 @@ public class EmployeeStats : MonoBehaviour
     {
         TasksCompleted++;
         breakCompletedCallback = onBreakCompleted;
-        breakEndsAt = Time.time - breakLength;
+        breakStartedAt = Time.time;
+        breakEndsAt = breakStartedAt - breakLength;
+        breakProgressOverlay.rectTransform.anchorMax = new Vector2(1f, 0f);
+        breakProgressOverlay.gameObject.SetActive(true);
         Debug.Log($"Timer begin at {Time.time}. Break ends at: {breakEndsAt}");
+    }
+
+    private void CreateBreakProgressOverlay()
+    {
+        GameObject overlayObject = new GameObject(
+            "Break Progress Overlay",
+            typeof(RectTransform),
+            typeof(CanvasRenderer),
+            typeof(RawImage));
+        RectTransform overlayRect = overlayObject.GetComponent<RectTransform>();
+        overlayRect.SetParent(transform, false);
+        overlayRect.anchorMin = Vector2.zero;
+        overlayRect.anchorMax = new Vector2(1f, 0f);
+        overlayRect.offsetMin = Vector2.zero;
+        overlayRect.offsetMax = Vector2.zero;
+        overlayRect.SetAsLastSibling();
+
+        breakProgressOverlay = overlayObject.GetComponent<RawImage>();
+        breakProgressOverlay.texture = Texture2D.whiteTexture;
+        breakProgressOverlay.color = new Color(1f, 0.72f, 0.08f, BreakOverlayAlpha);
+        breakProgressOverlay.raycastTarget = false;
+        overlayObject.SetActive(false);
     }
 
     private void CompleteBreak()
@@ -190,6 +233,7 @@ public class EmployeeStats : MonoBehaviour
     {
         breakEndsAt = 0f;
         breakCompletedCallback = null;
+        breakProgressOverlay.gameObject.SetActive(false);
     }
 
 }
