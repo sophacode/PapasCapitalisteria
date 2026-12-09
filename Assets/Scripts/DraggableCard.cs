@@ -56,6 +56,7 @@ public class DraggableCard : MonoBehaviour, IBeginDragHandler, IDragHandler, IEn
         }
 
         IsBeingDragged = true;
+        AudioManager.Play(SoundEffect.CardPickup);
         originalParent = transform.parent;
         originalAnchoredPosition = rectTransform.anchoredPosition;
         originalLocalScale = rectTransform.localScale;

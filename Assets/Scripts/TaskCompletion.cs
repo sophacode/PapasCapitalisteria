@@ -6,6 +6,8 @@ using UnityEngine.UI;
 
 public class TaskCompletion : MonoBehaviour
 {
+    private static int nextAudioTaskId;
+
     private const string CompletionScaleName = "CompletionScale";
     private const string CompletionTextName = "TaskCompleteText";
     private const string FailureTextName = "TaskFailedText";
@@ -47,6 +49,7 @@ public class TaskCompletion : MonoBehaviour
     private GenerateTask taskSpawner;
     private EmployeeSkill taskSkills;
     private int requiredEmployeeCount = 1;
+    private int audioTaskId;
     private bool taskCompleted;
     private bool taskFailed;
     private float redProgress;
@@ -109,6 +112,7 @@ public class TaskCompletion : MonoBehaviour
             return;
         }
 
+        audioTaskId = ++nextAudioTaskId;
         employeeSlots = GetComponentsInChildren<EmployeeSlot>(true);
 
         Transform completionScaleTransform = transform.Find(CompletionScaleName);
@@ -130,6 +134,7 @@ public class TaskCompletion : MonoBehaviour
     {
         if (taskCompleted || taskFailed)
         {
+            AudioManager.SetTaskWorkLoop(audioTaskId, false);
             return;
         }
 
@@ -152,6 +157,7 @@ public class TaskCompletion : MonoBehaviour
             if (employeeStats == null)
             {
                 Debug.LogError("Assigned employee card requires an EmployeeStats component.", card);
+                AudioManager.SetTaskWorkLoop(audioTaskId, false);
                 enabled = false;
                 return;
             }
@@ -167,9 +173,10 @@ public class TaskCompletion : MonoBehaviour
 
         if (assignedEmployeeCount < requiredEmployeeCount)
         {
-            employeeWorkRate = 0f;
+            employeeWorkRate *= (float)assignedEmployeeCount / requiredEmployeeCount;
         }
 
+        float progressBeforeUpdate = progressSlider.value;
         float progressPerSecond = employeeWorkRate / secondsToCompleteWithOneSlot;
         if (employeeWorkRate > 0f)
         {
@@ -196,6 +203,10 @@ public class TaskCompletion : MonoBehaviour
         }
 
         redFillRect.anchorMax = new Vector2(redProgress, 1f);
+        bool isMakingProgress = employeeWorkRate > 0f &&
+            progressSlider.value < progressSlider.maxValue &&
+            progressSlider.value > progressBeforeUpdate;
+        AudioManager.SetTaskWorkLoop(audioTaskId, isMakingProgress);
 
         if (progressSlider.value >= progressSlider.maxValue && !taskCompleted)
         {
@@ -207,6 +218,7 @@ public class TaskCompletion : MonoBehaviour
             }
 
             taskCompleted = true;
+            AudioManager.Play(SoundEffect.TaskCompleted);
             progressFillImage.color = new Color(1f, 0.75f, 0.1f, 1f);
             completionText.gameObject.SetActive(true);
             moneySlider.value = Mathf.Clamp(
@@ -243,6 +255,7 @@ public class TaskCompletion : MonoBehaviour
         if (redProgress >= 1f && employeeWorkRate <= 0f)
         {
             taskFailed = true;
+            AudioManager.Play(SoundEffect.TaskFailed);
             failureText.gameObject.SetActive(true);
             if (moneySlider == null)
             {
@@ -286,6 +299,11 @@ public class TaskCompletion : MonoBehaviour
             Debug.Log("LOSE");
         }
 
+    }
+
+    private void OnDisable()
+    {
+        AudioManager.SetTaskWorkLoop(audioTaskId, false);
     }
 
     private void DecreaseMorals(float amount)
