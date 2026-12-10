@@ -134,18 +134,6 @@ public class GenerateTask : MonoBehaviour
             return;
         }
 
-        if ((moneySlider != null && moneySlider.value <= moneySlider.minValue) ||
-            (moralsSlider != null && moralsSlider.value <= moralsSlider.minValue))
-        {
-            gameCompleted = true;
-            StopTaskGeneration();
-            EndGame.LoadEnding(
-                false,
-                GetSliderStatus(moneySlider),
-                GetSliderStatus(moralsSlider));
-            return;
-        }
-
         float dayElapsed = Time.time - dayStartedAt;
         if (!taskGenerationStopped && dayElapsed >= DayDurationSeconds)
         {
@@ -402,10 +390,7 @@ public class GenerateTask : MonoBehaviour
         if (currentDay >= MaximumDayCount)
         {
             gameCompleted = true;
-            EndGame.LoadEnding(
-                true,
-                GetSliderStatus(moneySlider),
-                GetSliderStatus(moralsSlider));
+            Debug.Log("All five days completed.", this);
             return;
         }
 
@@ -432,13 +417,18 @@ public class GenerateTask : MonoBehaviour
     private void OnMoneySliderChanged(float value)
     {
         float currentStatus = Mathf.InverseLerp(moneySlider.minValue, moneySlider.maxValue, value);
+        if (previousMoneyStatus >= 0.1f && currentStatus < 0.1f)
+        {
+            QueueStatusDialogue("You're gonna make us bankrupt at this rate!", DialogueManager.Speaker.Hawk);
+        }
+
         if (previousMoneyStatus >= 0.25f && currentStatus < 0.25f)
         {
-            QueueStatusDialogue("Profits are falling below 25%. Get the numbers back up!", DialogueManager.Speaker.Hawk);
+            QueueStatusDialogue("Watch the profits Frog. The investors aren't gonna be happy with this.", DialogueManager.Speaker.Hawk);
         }
         else if (previousMoneyStatus <= 0.75f && currentStatus > 0.75f)
         {
-            QueueStatusDialogue("Profits are looking strong. Well done!", DialogueManager.Speaker.Hawk);
+            QueueStatusDialogue("Look at all that money rolling in!", DialogueManager.Speaker.Hawk);
         }
 
         previousMoneyStatus = currentStatus;
@@ -447,13 +437,18 @@ public class GenerateTask : MonoBehaviour
     private void OnMoralsSliderChanged(float value)
     {
         float currentStatus = Mathf.InverseLerp(moralsSlider.minValue, moralsSlider.maxValue, value);
+        if (previousMoralsStatus >= 0.1f && currentStatus < 0.1f)
+        {
+            QueueStatusDialogue("Boss please, we can't keep working like this...", DialogueManager.Speaker.Mouse);
+        }
+
         if (previousMoralsStatus >= 0.25f && currentStatus < 0.25f)
         {
-            QueueStatusDialogue("The mice are exhausted and unhappy. This is not okay!", DialogueManager.Speaker.Mouse);
+            QueueStatusDialogue("What happened to 'Just this once'?! I need a break at some point!", DialogueManager.Speaker.Mouse);
         }
         else if (previousMoralsStatus <= 0.75f && currentStatus > 0.75f)
         {
-            QueueStatusDialogue("The mice are in good spirits. Excellent work!", DialogueManager.Speaker.Hawk);
+            QueueStatusDialogue("The office is so lively! Hawk Resources is gonna love this.", DialogueManager.Speaker.Hawk);
         }
 
         previousMoralsStatus = currentStatus;
