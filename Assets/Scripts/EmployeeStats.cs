@@ -41,7 +41,10 @@ public class EmployeeStats : MonoBehaviour
     private int TasksCompleted = 0;
     private float breakStartedAt;
     private float breakEndsAt;
+    private float breakPaybackMultiplier = 1f;
     private Action breakCompletedCallback;
+
+    public float BreakPaybackMultiplier => breakPaybackMultiplier;
 
     private void Awake()
     {
@@ -197,6 +200,11 @@ public class EmployeeStats : MonoBehaviour
         breakProgressOverlay.rectTransform.anchorMax = new Vector2(1f, 0f);
         breakProgressOverlay.gameObject.SetActive(true);
         Debug.Log($"Timer begin at {Time.time}. Break ends at: {breakEndsAt}");
+    }
+
+    public void DoubleBreakPayback()
+    {
+        breakPaybackMultiplier = 2f;
     }
 
     private void CreateBreakProgressOverlay()

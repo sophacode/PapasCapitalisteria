@@ -57,6 +57,7 @@ public class TaskCompletion : MonoBehaviour
     private EmployeeSkill taskSkills;
     private int requiredEmployeeCount = 1;
     private int audioTaskId;
+    private bool isPizzaPartyTask;
     private bool taskCompleted;
     private bool taskFailed;
     private float redProgress;
@@ -104,6 +105,11 @@ public class TaskCompletion : MonoBehaviour
     public void ConfigureTaskSpawner(GenerateTask taskGenerator)
     {
         taskSpawner = taskGenerator;
+    }
+
+    public void ConfigurePizzaParty()
+    {
+        isPizzaPartyTask = true;
     }
 
     private void Awake()
@@ -236,7 +242,6 @@ public class TaskCompletion : MonoBehaviour
                 DecreaseMorals(completedTaskDamageStages * moralsDecreasePerCompletedTask);
             }
 
-            Action fullBreakReward = CreateFullBreakReward();
             foreach (EmployeeSlot slot in employeeSlots)
             {
                 DraggableCard employeeCard = slot != null
@@ -247,7 +252,13 @@ public class TaskCompletion : MonoBehaviour
                     : null;
                 if (employeeStats != null)
                 {
-                    employeeStats.FinishTask(fullBreakReward);
+                    if (isPizzaPartyTask)
+                    {
+                        employeeStats.DoubleBreakPayback();
+                    }
+
+                    employeeStats.FinishTask(
+                        CreateFullBreakReward(employeeStats.BreakPaybackMultiplier));
                 }
             }
             if (employeeReward != null)
@@ -368,10 +379,10 @@ public class TaskCompletion : MonoBehaviour
         }
     }
 
-    private Action CreateFullBreakReward()
+    private Action CreateFullBreakReward(float rewardMultiplier)
     {
         Slider targetSlider = moralsSlider;
-        float increase = moralsIncreasePerFullBreak;
+        float increase = moralsIncreasePerFullBreak * rewardMultiplier;
         return () =>
         {
             if (targetSlider == null)

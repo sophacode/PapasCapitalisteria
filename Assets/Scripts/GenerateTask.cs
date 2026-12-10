@@ -65,6 +65,8 @@ public class GenerateTask : MonoBehaviour
 
     private static readonly TaskDefinition HireMouseTask =
         new TaskDefinition("hire a mouse", EmployeeSkill.People);
+    private static readonly TaskDefinition PizzaPartyTask =
+        new TaskDefinition("pizza party", EmployeeSkill.None);
 
     private int previousTaskIndex = -1;
     private int consecutiveTaskCount;
@@ -78,6 +80,7 @@ public class GenerateTask : MonoBehaviour
     private bool dayEnding;
     private bool dayResultsStarted;
     private bool gameCompleted;
+    private bool pizzaPartySpawned;
     private TextMeshProUGUI dayLabel;
     private Coroutine dayDisplayCoroutine;
     private float previousMoneyStatus;
@@ -133,6 +136,18 @@ public class GenerateTask : MonoBehaviour
 
         if (contentPanel == null)
         {
+            return;
+        }
+
+        if ((moneySlider != null && moneySlider.value <= moneySlider.minValue) ||
+            (moralsSlider != null && moralsSlider.value <= moralsSlider.minValue))
+        {
+            gameCompleted = true;
+            StopTaskGeneration();
+            EndGame.LoadEnding(
+                false,
+                GetSliderStatus(moneySlider),
+                GetSliderStatus(moralsSlider));
             return;
         }
 
@@ -247,12 +262,14 @@ public class GenerateTask : MonoBehaviour
 
         int nextTaskNumber = tasksSpawned + 1;
         int activeEmployeeCount = GenerateEmployee.GetActiveEmployeeCount();
+        bool isPizzaPartyTask = currentDay == MaximumDayCount && !pizzaPartySpawned;
         float roundProgress = (currentDay - 1f) / (MaximumDayCount - 1f);
         float hireTaskProbability = Mathf.Lerp(
             FirstRoundHireTaskProbability,
             LastRoundHireTaskProbability,
             roundProgress);
-        bool isHireMouseTask = activeEmployeeCount < GenerateEmployee.MaximumEmployeeCount &&
+        bool isHireMouseTask = !isPizzaPartyTask &&
+            activeEmployeeCount < GenerateEmployee.MaximumEmployeeCount &&
             Random.value < hireTaskProbability;
         if (isHireMouseTask && employeeGenerator == null)
         {
@@ -278,7 +295,15 @@ public class GenerateTask : MonoBehaviour
         taskCompletion.ConfigureRoundDifficulty(currentDay);
         taskCompletion.ConfigureTaskSpawner(this);
         TaskDefinition taskDefinition;
-        if (isHireMouseTask)
+        if (isPizzaPartyTask)
+        {
+            taskDefinition = PizzaPartyTask;
+            taskCompletion.ConfigurePizzaParty();
+            pizzaPartySpawned = true;
+            previousTaskIndex = -1;
+            consecutiveTaskCount = 0;
+        }
+        else if (isHireMouseTask)
         {
             taskDefinition = HireMouseTask;
             taskCompletion.ConfigureEmployeeReward(employeeGenerator, this);
@@ -396,7 +421,10 @@ public class GenerateTask : MonoBehaviour
         if (currentDay >= MaximumDayCount)
         {
             gameCompleted = true;
-            Debug.Log("All five days completed.", this);
+            EndGame.LoadEnding(
+                true,
+                GetSliderStatus(moneySlider),
+                GetSliderStatus(moralsSlider));
             return;
         }
 
