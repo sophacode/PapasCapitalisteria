@@ -81,6 +81,7 @@ public class GenerateTask : MonoBehaviour
     private bool dayResultsStarted;
     private bool gameCompleted;
     private bool pizzaPartySpawned;
+    private bool firstMissedTaskDialogueShown;
     private TextMeshProUGUI dayLabel;
     private Coroutine dayDisplayCoroutine;
     private float previousMoneyStatus;
@@ -388,6 +389,19 @@ public class GenerateTask : MonoBehaviour
         }
 
         hadTasksOnScreen = SpawnTask();
+    }
+
+    public void NotifyTaskMissed()
+    {
+        if (firstMissedTaskDialogueShown)
+        {
+            return;
+        }
+
+        firstMissedTaskDialogueShown = true;
+        QueueStatusDialogue(
+            "The first missed task already cost us. Keep your focus, Frog.",
+            DialogueManager.Speaker.Hawk);
     }
 
     private void ShowDayResults()

@@ -2358,8 +2358,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0.5}
   m_AnchorMax: {x: 0, y: 0.5}
-  m_AnchoredPosition: {x: 611.71, y: -27.626}
-  m_SizeDelta: {x: 1148.7, y: 193.588}
+  m_AnchoredPosition: {x: 630, y: -22}
+  m_SizeDelta: {x: 1172.081, y: 182.33502}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1368385478
 MonoBehaviour:
@@ -2408,8 +2408,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 24
-  m_fontSizeBase: 24
+  m_fontSize: 30
+  m_fontSizeBase: 30
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
