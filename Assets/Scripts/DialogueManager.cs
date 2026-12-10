@@ -77,7 +77,9 @@ public class DialogueManager : MonoBehaviour
         new DialogueLine("So a mouse good at pepol, can only be assigned to pepol related tasks.", Speaker.Hawk, dimEmployees: false),
         new DialogueLine("And the more + symbols there are, the faster they can complete the task.", Speaker.Hawk, dimEmployees: false),
         new DialogueLine("Ahhh, I see. Thanks for your help.", Speaker.Frog),
-        new DialogueLine("No problem. Just keep our profits up and you'll do just fine.", Speaker.Hawk)
+        new DialogueLine("No problem. Just keep our profits up and you'll do just fine.", Speaker.Hawk),
+        new DialogueLine("Okay. So make profit, make the boss happy.", Speaker.Frog),
+        new DialogueLine("Just gotta drag and drop them onto tasks. Seems simple enough.", Speaker.Frog)
     };
 
     private readonly Queue<DialogueLine> pendingDialogues = new Queue<DialogueLine>();
@@ -263,22 +265,38 @@ public class DialogueManager : MonoBehaviour
         }
         else
         {
+            bool moraleOnlyFailure = moneyStatus > 0f && moralsStatus <= 0f;
             string cause = moneyStatus <= 0f && moralsStatus <= 0f
                 ? "The money is gone, and the mice have lost all hope."
                 : moneyStatus <= 0f
                     ? "The company has run out of money."
-                    : "The mice have lost all morale.";
-            endingLines = new[]
+                    : "The team you wore down has lost all morale. This office can't keep running. and you're being let go.";
+            if (moraleOnlyFailure)
             {
-                new DialogueLine(cause, Speaker.Mouse),
-                new DialogueLine("We can't keep this office running like this.", Speaker.Hawk),
-                new DialogueLine("I'm sorry. I'll do better next time.", Speaker.Frog),
-                new DialogueLine("I'm afraid for you there won't be a next time.", Speaker.Hawk),
-                new DialogueLine("No...", Speaker.Frog),
-                new DialogueLine("We are going to have to let you go.", Speaker.Hawk),
-                new DialogueLine("NOOOOOOOOOOOOOOOOOOO!", Speaker.Frog),
-                new DialogueLine("You got the bad ending. Press [Space] to head back to the main menu and try again...", Speaker.None)
-            };
+                endingLines = new[]
+                {
+                    new DialogueLine(cause, Speaker.Mouse),
+                    new DialogueLine("I'm sorry. I'll do better next time.", Speaker.Frog),
+                    new DialogueLine("I'm afraid for you there won't be a next time.", Speaker.Hawk),
+                    new DialogueLine("No...", Speaker.Frog),
+                    new DialogueLine("NOOOOOOOOOOOOOOOOOOO!", Speaker.Frog),
+                    new DialogueLine("You got the bad ending. Press [Space] to head back to the main menu and try again...", Speaker.None)
+                };
+            }
+            else
+            {
+                endingLines = new[]
+                {
+                    new DialogueLine(cause, Speaker.Mouse),
+                    new DialogueLine("We can't keep this office running like this.", Speaker.Hawk),
+                    new DialogueLine("I'm sorry. I'll do better next time.", Speaker.Frog),
+                    new DialogueLine("I'm afraid for you there won't be a next time.", Speaker.Hawk),
+                    new DialogueLine("No...", Speaker.Frog),
+                    new DialogueLine("We are going to have to let you go.", Speaker.Hawk),
+                    new DialogueLine("NOOOOOOOOOOOOOOOOOOO!", Speaker.Frog),
+                    new DialogueLine("You got the bad ending. Press [Space] to head back to the main menu and try again...", Speaker.None)
+                };
+            }
         }
 
         StartDialogueSequence(endingLines, onComplete);

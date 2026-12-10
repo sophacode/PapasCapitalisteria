@@ -445,7 +445,7 @@ public class TaskCompletion : MonoBehaviour
     private void QueueBreakInterruptedDialogue()
     {
         interruptedBreakCount++;
-        if (interruptedBreakCount != 1 && interruptedBreakCount != 5 && interruptedBreakCount != 10)
+        if (interruptedBreakCount != 1 && interruptedBreakCount != 3 && interruptedBreakCount != 10 && interruptedBreakCount != 12)
         {
             return;
         }
@@ -465,12 +465,16 @@ public class TaskCompletion : MonoBehaviour
             dialogueManager.QueueDialogue("The morale dropped so low most of us quit.", DialogueManager.Speaker.Mouse);
             dialogueManager.QueueDialogue("Ah, I see. I'll do my best to keep all of your morale up.", DialogueManager.Speaker.Frog);
             dialogueManager.QueueDialogue("Helping you helps me after all.", DialogueManager.Speaker.Frog);
+            dialogueManager.QueueDialogue("Yes...The last one pushed his workers to their limit, and in turn, they all quit.", DialogueManager.Speaker.Hawk);
+            dialogueManager.QueueDialogue("Without workers, there's no profit, so he had to go too.", DialogueManager.Speaker.Hawk);
+            dialogueManager.QueueDialogue("So don't end up like him...", DialogueManager.Speaker.Frog);
         }
-        else if (interruptedBreakCount == 5)
+        else if (interruptedBreakCount == 3)
         {
-            dialogueManager.QueueDialogue("You said this was just once. I've been pulled off break four more times since then.", DialogueManager.Speaker.Mouse);
+            dialogueManager.QueueDialogue("You said this was just once. I've been pulled off break two more times since then.", DialogueManager.Speaker.Mouse);
             dialogueManager.QueueDialogue("You're right. I shouldn't keep asking you to give up your rest.", DialogueManager.Speaker.Frog);
             dialogueManager.QueueDialogue("Then please let me finish my break this time.", DialogueManager.Speaker.Mouse);
+            dialogueManager.QueueDialogue("Hawk Resources only cares about profit. Please think about just us mice too.", DialogueManager.Speaker.Mouse);
             dialogueManager.QueueDialogue("I will. You deserve that time.", DialogueManager.Speaker.Frog);
         }
         else if (interruptedBreakCount == 10)
@@ -480,7 +484,7 @@ public class TaskCompletion : MonoBehaviour
             dialogueManager.QueueDialogue("Sorry won't give us our rest back. Show us you mean it.", DialogueManager.Speaker.Mouse);
             dialogueManager.QueueDialogue("I will. From now on, your breaks are yours.", DialogueManager.Speaker.Frog);
         }
-        else if (interruptedBreakCount == 15)
+        else if (interruptedBreakCount == 12)
         {
             dialogueManager.QueueDialogue("Ugh, this guy is just as bad as the last one.", DialogueManager.Speaker.Mouse);
             dialogueManager.QueueDialogue("Always makes these promises of giving us our breaks and never actually gives them to us.", DialogueManager.Speaker.Mouse);
