@@ -230,6 +230,7 @@ public class TaskCompletion : MonoBehaviour
             assignedEmployeeCount++;
             if (employeeStats.TryInterruptBreak())
             {
+                employeeStats.ShowInterruptedBreakOverlay();
                 DecreaseMorals(moralsDecreasePerInterruptedBreak);
                 QueueBreakInterruptedDialogue();
             }

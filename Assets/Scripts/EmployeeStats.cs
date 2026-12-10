@@ -17,6 +17,7 @@ public class EmployeeStats : MonoBehaviour
 {
     private const float SpeedMultiplierPerRank = 0.1f;
     private const float BreakOverlayAlpha = 0.45f;
+    private const float InterruptedBreakOverlayAlpha = 0.35f;
     private const float CvFontSize = 22f;
 
     private static readonly string[] MouseNames =
@@ -59,6 +60,7 @@ public class EmployeeStats : MonoBehaviour
 
     private TextMeshProUGUI cvText;
     private RawImage breakProgressOverlay;
+    private RawImage interruptedBreakOverlay;
 
     private int TasksCompleted = 0;
     private float breakStartedAt;
@@ -72,10 +74,22 @@ public class EmployeeStats : MonoBehaviour
     {
         RandomizeStats();
         CreateBreakProgressOverlay();
+        CreateInterruptedBreakOverlay();
     }
 
     private void Update()
     {
+        if (interruptedBreakOverlay.gameObject.activeSelf)
+        {
+            DraggableCard draggableCard = GetComponent<DraggableCard>();
+            bool isAssignedToTask = GetComponentInParent<EmployeeSlot>() != null ||
+                (draggableCard != null && draggableCard.IsBeingDragged);
+            if (!isAssignedToTask)
+            {
+                interruptedBreakOverlay.gameObject.SetActive(false);
+            }
+        }
+
         if (breakEndsAt <= 0f)
         {
             return;
@@ -229,6 +243,7 @@ public class EmployeeStats : MonoBehaviour
 
     public void FinishTask(Action onBreakCompleted)
     {
+        interruptedBreakOverlay.gameObject.SetActive(false);
         TasksCompleted++;
         breakCompletedCallback = onBreakCompleted;
         breakStartedAt = Time.time;
@@ -262,6 +277,33 @@ public class EmployeeStats : MonoBehaviour
         breakProgressOverlay.texture = Texture2D.whiteTexture;
         breakProgressOverlay.color = new Color(1f, 0.72f, 0.08f, BreakOverlayAlpha);
         breakProgressOverlay.raycastTarget = false;
+        overlayObject.SetActive(false);
+    }
+
+    public void ShowInterruptedBreakOverlay()
+    {
+        interruptedBreakOverlay.gameObject.SetActive(true);
+    }
+
+    private void CreateInterruptedBreakOverlay()
+    {
+        GameObject overlayObject = new GameObject(
+            "Interrupted Break Overlay",
+            typeof(RectTransform),
+            typeof(CanvasRenderer),
+            typeof(RawImage));
+        RectTransform overlayRect = overlayObject.GetComponent<RectTransform>();
+        overlayRect.SetParent(transform, false);
+        overlayRect.anchorMin = Vector2.zero;
+        overlayRect.anchorMax = Vector2.one;
+        overlayRect.offsetMin = Vector2.zero;
+        overlayRect.offsetMax = Vector2.zero;
+        overlayRect.SetAsLastSibling();
+
+        interruptedBreakOverlay = overlayObject.GetComponent<RawImage>();
+        interruptedBreakOverlay.texture = Texture2D.whiteTexture;
+        interruptedBreakOverlay.color = new Color(1f, 0f, 0f, InterruptedBreakOverlayAlpha);
+        interruptedBreakOverlay.raycastTarget = false;
         overlayObject.SetActive(false);
     }
 
