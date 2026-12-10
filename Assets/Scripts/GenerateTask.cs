@@ -66,7 +66,7 @@ public class GenerateTask : MonoBehaviour
     private static readonly TaskDefinition HireMouseTask =
         new TaskDefinition("hire a mouse", EmployeeSkill.People);
     private static readonly TaskDefinition PizzaPartyTask =
-        new TaskDefinition("pizza party", EmployeeSkill.None);
+        new TaskDefinition("PIZZA PARTY!", EmployeeSkill.None);
 
     private int previousTaskIndex = -1;
     private int consecutiveTaskCount;
@@ -318,10 +318,14 @@ public class GenerateTask : MonoBehaviour
             taskDefinition = SelectTaskDefinition();
         }
 
-        taskCompletion.ConfigureTaskSkills(taskDefinition.RelevantSkills);
-        int requiredEmployeeCount = taskDefinition.ScaleEmployeeCountWithRound
-            ? Mathf.Max(2, Mathf.Min(currentDay, activeEmployeeCount))
-            : taskDefinition.RequiredEmployeeCount;
+        bool useAndForSkillRequirements = currentDay >= 4 &&
+            HasMultipleSkillRequirements(taskDefinition.RelevantSkills);
+        taskCompletion.ConfigureTaskSkills(taskDefinition.RelevantSkills, useAndForSkillRequirements);
+        int requiredEmployeeCount = isPizzaPartyTask
+            ? activeEmployeeCount
+            : taskDefinition.ScaleEmployeeCountWithRound
+                ? Mathf.Max(2, Mathf.Min(currentDay, activeEmployeeCount))
+                : taskDefinition.RequiredEmployeeCount;
         taskCompletion.ConfigureRequiredEmployeeCount(requiredEmployeeCount);
 
         Transform taskLabelTransform = newItem.transform.Find(TaskLabelName);
@@ -347,7 +351,7 @@ public class GenerateTask : MonoBehaviour
         }
         else
         {
-            skillName.text = GetSkillDisplayName(taskDefinition.RelevantSkills);
+            skillName.text = GetSkillDisplayName(taskDefinition.RelevantSkills, useAndForSkillRequirements);
             if (taskDefinition.Name == "go to meeting")
             {
                 skillName.text += $"\n<b>{requiredEmployeeCount}+ workers needed!</b>";
@@ -737,7 +741,13 @@ public class GenerateTask : MonoBehaviour
         return TaskDefinitions[selectedTaskIndex];
     }
 
-    private static string GetSkillDisplayName(EmployeeSkill skills)
+    private static bool HasMultipleSkillRequirements(EmployeeSkill skills)
+    {
+        int skillMask = (int)skills;
+        return skillMask != 0 && (skillMask & (skillMask - 1)) != 0;
+    }
+
+    private static string GetSkillDisplayName(EmployeeSkill skills, bool useAnd)
     {
         if (skills == EmployeeSkill.None)
         {
@@ -765,6 +775,6 @@ public class GenerateTask : MonoBehaviour
             skillNames.Add("tek");
         }
 
-        return string.Join(" or ", skillNames);
+        return string.Join(useAnd ? " and " : " or ", skillNames);
     }
 }

@@ -8,6 +8,13 @@ public class TaskCompletion : MonoBehaviour
 {
     private static int nextAudioTaskId;
     private static int interruptedBreakCount;
+    private static readonly EmployeeSkill[] IndividualSkills =
+    {
+        EmployeeSkill.Efficiency,
+        EmployeeSkill.Intelligence,
+        EmployeeSkill.People,
+        EmployeeSkill.Tech
+    };
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetInterruptedBreakCount()
@@ -55,8 +62,10 @@ public class TaskCompletion : MonoBehaviour
     private GenerateEmployee employeeReward;
     private GenerateTask taskSpawner;
     private EmployeeSkill taskSkills;
+    private EmployeeStats[] assignedEmployeeStats;
     private int requiredEmployeeCount = 1;
     private int audioTaskId;
+    private bool requireDistinctSkillAssignments;
     private bool isPizzaPartyTask;
     private bool taskCompleted;
     private bool taskFailed;
@@ -75,9 +84,10 @@ public class TaskCompletion : MonoBehaviour
         secondsToFailUnstaffed /= difficultyMultiplier;
     }
 
-    public void ConfigureTaskSkills(EmployeeSkill skills)
+    public void ConfigureTaskSkills(EmployeeSkill skills, bool requireDistinctAssignments)
     {
         taskSkills = skills;
+        requireDistinctSkillAssignments = requireDistinctAssignments;
     }
 
     public void ConfigureRequiredEmployeeCount(int count)
@@ -123,6 +133,7 @@ public class TaskCompletion : MonoBehaviour
 
         audioTaskId = ++nextAudioTaskId;
         employeeSlots = GetComponentsInChildren<EmployeeSlot>(true);
+        assignedEmployeeStats = new EmployeeStats[employeeSlots.Length];
 
         Transform completionScaleTransform = transform.Find(CompletionScaleName);
         Image completionScale = completionScaleTransform.GetComponent<Image>();
@@ -171,6 +182,7 @@ public class TaskCompletion : MonoBehaviour
                 return;
             }
 
+            assignedEmployeeStats[assignedEmployeeCount] = employeeStats;
             assignedEmployeeCount++;
             if (employeeStats.TryInterruptBreak())
             {
@@ -181,7 +193,8 @@ public class TaskCompletion : MonoBehaviour
             employeeWorkRate += employeeStats.GetWorkSpeedMultiplier(taskSkills);
         }
 
-        if (assignedEmployeeCount < requiredEmployeeCount)
+        if (assignedEmployeeCount < requiredEmployeeCount ||
+            (requireDistinctSkillAssignments && !HasDistinctEmployeeForEachRequiredSkill(assignedEmployeeCount)))
         {
             employeeWorkRate = 0f;
         }
@@ -346,6 +359,42 @@ public class TaskCompletion : MonoBehaviour
             moneySlider.maxValue);
         moneySlider.value = reducedMoneyValue;
         return CreateLossFlash(moneySlider, previousMoneyValue, reducedMoneyValue);
+    }
+
+    private bool HasDistinctEmployeeForEachRequiredSkill(int assignedEmployeeCount)
+    {
+        return TryMatchRequiredSkill(0, 0, assignedEmployeeCount);
+    }
+
+    private bool TryMatchRequiredSkill(int skillIndex, int usedEmployeeMask, int assignedEmployeeCount)
+    {
+        while (skillIndex < IndividualSkills.Length &&
+               (taskSkills & IndividualSkills[skillIndex]) == 0)
+        {
+            skillIndex++;
+        }
+
+        if (skillIndex >= IndividualSkills.Length)
+        {
+            return true;
+        }
+
+        for (int employeeIndex = 0; employeeIndex < assignedEmployeeCount; employeeIndex++)
+        {
+            int employeeMask = 1 << employeeIndex;
+            if ((usedEmployeeMask & employeeMask) != 0 ||
+                !assignedEmployeeStats[employeeIndex].HasPositiveSkill(IndividualSkills[skillIndex]))
+            {
+                continue;
+            }
+
+            if (TryMatchRequiredSkill(skillIndex + 1, usedEmployeeMask | employeeMask, assignedEmployeeCount))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private void QueueBreakInterruptedDialogue()
