@@ -4,7 +4,8 @@ using UnityEngine;
 public class GenerateEmployee : MonoBehaviour
 {
     private const int StartingEmployeeCount = 2;
-    public const int MaximumEmployeeCount = 7;
+    public const int MaximumEmployeeCountBeforeDayThree = 7;
+    public const int MaximumEmployeeCount = 10;
 
     public GameObject employeeCardPrefab;
     public RectTransform employeeParent;
@@ -12,6 +13,11 @@ public class GenerateEmployee : MonoBehaviour
     public static int GetActiveEmployeeCount()
     {
         return FindObjectsByType<EmployeeStats>(FindObjectsSortMode.None).Length;
+    }
+
+    public static int GetMaximumEmployeeCountForDay(int day)
+    {
+        return day >= 3 ? MaximumEmployeeCount : MaximumEmployeeCountBeforeDayThree;
     }
 
     private void Start()
@@ -70,11 +76,13 @@ public class GenerateEmployee : MonoBehaviour
         }
     }
 
-    public void SpawnEmployeeCard(bool ensurePeopleSkill = false)
+    public void SpawnEmployeeCard(
+        bool ensurePeopleSkill = false,
+        int maximumEmployeeCount = MaximumEmployeeCount)
     {
-        if (GetActiveEmployeeCount() >= MaximumEmployeeCount)
+        if (GetActiveEmployeeCount() >= maximumEmployeeCount)
         {
-            Debug.LogWarning($"Cannot spawn an employee; the limit is {MaximumEmployeeCount}.", this);
+            Debug.LogWarning($"Cannot spawn an employee; the limit is {maximumEmployeeCount}.", this);
             return;
         }
 

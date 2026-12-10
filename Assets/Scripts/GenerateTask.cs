@@ -83,6 +83,7 @@ public class GenerateTask : MonoBehaviour
     private bool pizzaPartySpawned;
     private bool firstMissedTaskDialogueShown;
     private bool dayTimerPaused;
+    private bool suppressSliderDialogues;
     private TextMeshProUGUI dayLabel;
     private Coroutine dayDisplayCoroutine;
     private float dayTimerPausedAt;
@@ -101,6 +102,7 @@ public class GenerateTask : MonoBehaviour
     {
         dayStartedAt = Time.time;
         InitializeDayDisplay();
+        ApplyDayStartSliderCaps();
         previousMoneyStatus = GetSliderStatus(moneySlider);
         previousMoralsStatus = GetSliderStatus(moralsSlider);
         if (moneySlider != null)
@@ -272,7 +274,7 @@ public class GenerateTask : MonoBehaviour
             LastRoundHireTaskProbability,
             roundProgress);
         bool isHireMouseTask = !isPizzaPartyTask &&
-            activeEmployeeCount < GenerateEmployee.MaximumEmployeeCount &&
+            activeEmployeeCount < GenerateEmployee.GetMaximumEmployeeCountForDay(currentDay) &&
             Random.value < hireTaskProbability;
         if (isHireMouseTask && employeeGenerator == null)
         {
@@ -301,7 +303,7 @@ public class GenerateTask : MonoBehaviour
         if (isPizzaPartyTask)
         {
             taskDefinition = PizzaPartyTask;
-            taskCompletion.ConfigurePizzaParty();
+            taskCompletion.ConfigurePizzaParty(activeEmployeeCount);
             pizzaPartySpawned = true;
             previousTaskIndex = -1;
             consecutiveTaskCount = 0;
@@ -309,7 +311,10 @@ public class GenerateTask : MonoBehaviour
         else if (isHireMouseTask)
         {
             taskDefinition = HireMouseTask;
-            taskCompletion.ConfigureEmployeeReward(employeeGenerator, this);
+            taskCompletion.ConfigureEmployeeReward(
+                employeeGenerator,
+                this,
+                GenerateEmployee.GetMaximumEmployeeCountForDay(currentDay));
             previousTaskIndex = -1;
             consecutiveTaskCount = 0;
         }
@@ -464,6 +469,7 @@ public class GenerateTask : MonoBehaviour
         currentMinimumTaskSpawnDelay = Mathf.Max(
             MinimumTaskSpawnDelay,
             InitialTaskSpawnDelay - (currentDay - 1) * TaskSpawnDelayReductionPerRound);
+        ApplyDayStartSliderCaps();
         dayStartedAt = Time.time;
         UpdateDayDisplay();
 
@@ -475,18 +481,37 @@ public class GenerateTask : MonoBehaviour
     private void OnMoneySliderChanged(float value)
     {
         float currentStatus = Mathf.InverseLerp(moneySlider.minValue, moneySlider.maxValue, value);
-        if (previousMoneyStatus >= 0.1f && currentStatus < 0.1f)
+        if (suppressSliderDialogues)
         {
-            QueueStatusDialogue("You're gonna make us bankrupt at this rate!", DialogueManager.Speaker.Hawk);
+            previousMoneyStatus = currentStatus;
+            return;
         }
 
-        if (previousMoneyStatus >= 0.25f && currentStatus < 0.25f)
+        if (currentStatus < previousMoneyStatus)
         {
-            QueueStatusDialogue("Watch the profits Frog. The investors aren't gonna be happy with this.", DialogueManager.Speaker.Hawk);
+            if (previousMoneyStatus >= 0.1f && currentStatus < 0.1f)
+            {
+                QueueStatusDialogue("You're gonna make us bankrupt at this rate!", DialogueManager.Speaker.Hawk);
+            }
+            else if (previousMoneyStatus >= 0.25f && currentStatus < 0.25f)
+            {
+                QueueStatusDialogue("Watch the profits Frog. The investors aren't gonna be happy with this.", DialogueManager.Speaker.Hawk);
+            }
         }
-        else if (previousMoneyStatus <= 0.75f && currentStatus > 0.75f)
+        else if (currentStatus > previousMoneyStatus)
         {
-            QueueStatusDialogue("Look at all that money rolling in!", DialogueManager.Speaker.Hawk);
+            if (previousMoneyStatus <= 0.75f && currentStatus > 0.75f)
+            {
+                QueueStatusDialogue("Look at all that money rolling in!", DialogueManager.Speaker.Hawk);
+            }
+            else if (previousMoneyStatus <= 0.25f && currentStatus > 0.25f)
+            {
+                QueueStatusDialogue("Profits are climbing back above 25%.", DialogueManager.Speaker.Hawk);
+            }
+            else if (previousMoneyStatus <= 0.1f && currentStatus > 0.1f)
+            {
+                QueueStatusDialogue("We're out of immediate danger, but keep watching the numbers.", DialogueManager.Speaker.Hawk);
+            }
         }
 
         previousMoneyStatus = currentStatus;
@@ -495,10 +520,13 @@ public class GenerateTask : MonoBehaviour
     private void OnMoralsSliderChanged(float value)
     {
         float currentStatus = Mathf.InverseLerp(moralsSlider.minValue, moralsSlider.maxValue, value);
-        bool isDecreasing = currentStatus < previousMoralsStatus;
-        bool isIncreasing = currentStatus > previousMoralsStatus;
+        if (suppressSliderDialogues)
+        {
+            previousMoralsStatus = currentStatus;
+            return;
+        }
 
-        if (isDecreasing)
+        if (currentStatus < previousMoralsStatus)
         {
             if (previousMoralsStatus >= 0.1f && currentStatus < 0.1f)
             {
@@ -510,12 +538,44 @@ public class GenerateTask : MonoBehaviour
                 QueueStatusDialogue("Hey boss, I've been working for a while now, I'd like a breather anytime now...", DialogueManager.Speaker.Mouse);
             }
         }
-        else if (isIncreasing && previousMoralsStatus <= 0.75f && currentStatus > 0.75f)
+        else if (currentStatus > previousMoralsStatus)
         {
-            QueueStatusDialogue("The office is so lively! Hawk Resources is gonna love this.", DialogueManager.Speaker.Hawk);
+            if (previousMoralsStatus <= 0.75f && currentStatus > 0.75f)
+            {
+                QueueStatusDialogue("The office is so lively! Hawk Resources is gonna love this.", DialogueManager.Speaker.Hawk);
+            }
+            else if (previousMoralsStatus <= 0.25f && currentStatus > 0.25f)
+            {
+                QueueStatusDialogue("Thanks for listening, boss. Things are getting better.", DialogueManager.Speaker.Mouse);
+            }
+            else if (previousMoralsStatus <= 0.1f && currentStatus > 0.1f)
+            {
+                QueueStatusDialogue("At least we're not at rock bottom anymore.", DialogueManager.Speaker.Mouse);
+            }
         }
         previousMoralsStatus = currentStatus;
 
+    }
+
+    private void ApplyDayStartSliderCaps()
+    {
+        suppressSliderDialogues = true;
+        ClampSliderToHalf(moneySlider);
+        ClampSliderToHalf(moralsSlider);
+        previousMoneyStatus = GetSliderStatus(moneySlider);
+        previousMoralsStatus = GetSliderStatus(moralsSlider);
+        suppressSliderDialogues = false;
+    }
+
+    private static void ClampSliderToHalf(Slider slider)
+    {
+        if (slider == null)
+        {
+            return;
+        }
+
+        float midpoint = Mathf.Lerp(slider.minValue, slider.maxValue, 0.5f);
+        slider.value = Mathf.Min(slider.value, midpoint);
     }
 
     private void QueueStatusDialogue(string text, DialogueManager.Speaker speaker)

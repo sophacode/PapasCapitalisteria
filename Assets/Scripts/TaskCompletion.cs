@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -65,6 +66,7 @@ public class TaskCompletion : MonoBehaviour
     private EmployeeStats[] assignedEmployeeStats;
     private int requiredEmployeeCount = 1;
     private int audioTaskId;
+    private int employeeCountLimit = GenerateEmployee.MaximumEmployeeCount;
     private bool requireDistinctSkillAssignments;
     private bool isPizzaPartyTask;
     private bool taskCompleted;
@@ -106,10 +108,14 @@ public class TaskCompletion : MonoBehaviour
         return employeeStats.HasPositiveSkill(taskSkills);
     }
 
-    public void ConfigureEmployeeReward(GenerateEmployee employeeGenerator, GenerateTask taskGenerator)
+    public void ConfigureEmployeeReward(
+        GenerateEmployee employeeGenerator,
+        GenerateTask taskGenerator,
+        int maximumEmployeeCount)
     {
         employeeReward = employeeGenerator;
         taskSpawner = taskGenerator;
+        employeeCountLimit = maximumEmployeeCount;
     }
 
     public void ConfigureTaskSpawner(GenerateTask taskGenerator)
@@ -117,9 +123,47 @@ public class TaskCompletion : MonoBehaviour
         taskSpawner = taskGenerator;
     }
 
-    public void ConfigurePizzaParty()
+    public void ConfigurePizzaParty(int attendeeCount)
     {
         isPizzaPartyTask = true;
+        EnsureEmployeeSlotCapacity(attendeeCount);
+    }
+
+    private void EnsureEmployeeSlotCapacity(int attendeeCount)
+    {
+        if (attendeeCount <= employeeSlots.Length)
+        {
+            return;
+        }
+
+        List<EmployeeSlot> expandedSlots = new List<EmployeeSlot>(employeeSlots);
+        EmployeeSlot templateSlot = employeeSlots[0];
+        for (int slotIndex = employeeSlots.Length; slotIndex < attendeeCount; slotIndex++)
+        {
+            GameObject slotObject = Instantiate(
+                templateSlot.gameObject,
+                templateSlot.transform.parent,
+                false);
+            slotObject.name = $"EmployeeSlot{slotIndex + 1}";
+            expandedSlots.Add(slotObject.GetComponent<EmployeeSlot>());
+        }
+
+        employeeSlots = expandedSlots.ToArray();
+        assignedEmployeeStats = new EmployeeStats[employeeSlots.Length];
+
+        float spacing = 850f / (employeeSlots.Length - 1);
+        for (int slotIndex = 0; slotIndex < employeeSlots.Length; slotIndex++)
+        {
+            RectTransform slotRect = employeeSlots[slotIndex].GetComponent<RectTransform>();
+            float slotWidth = Mathf.Max(1f, slotRect.rect.width);
+            float horizontalScale = Mathf.Min(
+                slotRect.localScale.x,
+                spacing * 0.85f / slotWidth);
+            slotRect.localScale = new Vector3(horizontalScale, slotRect.localScale.y, slotRect.localScale.z);
+            slotRect.anchoredPosition = new Vector2(
+                -spacing * (employeeSlots.Length - 1) * 0.5f + spacing * slotIndex,
+                slotRect.anchoredPosition.y);
+        }
     }
 
     private void Awake()
@@ -289,7 +333,7 @@ public class TaskCompletion : MonoBehaviour
             }
             if (employeeReward != null)
             {
-                employeeReward.SpawnEmployeeCard();
+                employeeReward.SpawnEmployeeCard(maximumEmployeeCount: employeeCountLimit);
                 if (taskSpawner != null)
                 {
                     taskSpawner.ReduceTaskSpawnDelay();
