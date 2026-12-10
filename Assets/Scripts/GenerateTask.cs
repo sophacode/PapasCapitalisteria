@@ -55,12 +55,16 @@ public class GenerateTask : MonoBehaviour
     {
         new TaskDefinition("techie support", EmployeeSkill.Tech | EmployeeSkill.Efficiency),
         new TaskDefinition("ringring clients", EmployeeSkill.People),
-        new TaskDefinition("manging database", EmployeeSkill.Intelligence | EmployeeSkill.Tech),
+        new TaskDefinition("mange datbase", EmployeeSkill.Intelligence | EmployeeSkill.Tech),
         new TaskDefinition("get moar paper", EmployeeSkill.None),
         new TaskDefinition("fix da printer", EmployeeSkill.Tech | EmployeeSkill.Intelligence),
         new TaskDefinition("calling investirs", EmployeeSkill.Intelligence | EmployeeSkill.People),
         new TaskDefinition("go to meeting", EmployeeSkill.Efficiency | EmployeeSkill.People, 2, true),
-        new TaskDefinition("trade stoks", EmployeeSkill.Intelligence | EmployeeSkill.People)
+        new TaskDefinition("trade stonks", EmployeeSkill.Intelligence | EmployeeSkill.People),
+        new TaskDefinition("read da ee-mails", EmployeeSkill.None),
+        new TaskDefinition("count staplez", EmployeeSkill.Intelligence),
+        new TaskDefinition("fix the computah", EmployeeSkill.Tech | EmployeeSkill.Intelligence),
+        new TaskDefinition("organise fials", EmployeeSkill.Efficiency)
     };
 
     private static readonly TaskDefinition HireMouseTask =
@@ -359,7 +363,7 @@ public class GenerateTask : MonoBehaviour
             skillName.text = GetSkillDisplayName(taskDefinition.RelevantSkills, useAndForSkillRequirements);
             if (taskDefinition.Name == "go to meeting")
             {
-                skillName.text += $"\n<b>{requiredEmployeeCount}+ workers needed!</b>";
+                skillName.text += $"\n<color=#C44700><b>{requiredEmployeeCount}+ people needed!</b></color>";
             }
         }
 
@@ -410,9 +414,8 @@ public class GenerateTask : MonoBehaviour
         }
 
         firstMissedTaskDialogueShown = true;
-        QueueStatusDialogue(
-            "The first missed task already cost us. Keep your focus, Frog.",
-            DialogueManager.Speaker.Hawk);
+        QueueStatusDialogue("The first missed task already cost us. Don't let this continue or you're out.", DialogueManager.Speaker.Hawk);
+        QueueStatusDialogue("If you have any slackers taking their break for too long, just get them back to work.", DialogueManager.Speaker.Hawk);
     }
 
     private void ShowDayResults()
@@ -472,6 +475,7 @@ public class GenerateTask : MonoBehaviour
         ApplyDayStartSliderCaps();
         dayStartedAt = Time.time;
         UpdateDayDisplay();
+        StartCoroutine(QueueDayStartTutorialAfterDisplay());
 
         hadTasksOnScreen = SpawnTask();
         taskSpawningCoroutine = StartCoroutine(SpawnTasksAutomatically());
@@ -493,9 +497,10 @@ public class GenerateTask : MonoBehaviour
             {
                 QueueStatusDialogue("You're gonna make us bankrupt at this rate!", DialogueManager.Speaker.Hawk);
             }
-            else if (previousMoneyStatus >= 0.25f && currentStatus < 0.25f)
+
+            if (previousMoneyStatus >= 0.25f && currentStatus < 0.25f)
             {
-                QueueStatusDialogue("Watch the profits Frog. The investors aren't gonna be happy with this.", DialogueManager.Speaker.Hawk);
+                QueueStatusDialogue("Watch the profits, Frog. The investors aren't gonna be happy with this.", DialogueManager.Speaker.Hawk);
             }
         }
         else if (currentStatus > previousMoneyStatus)
@@ -506,11 +511,11 @@ public class GenerateTask : MonoBehaviour
             }
             else if (previousMoneyStatus <= 0.25f && currentStatus > 0.25f)
             {
-                QueueStatusDialogue("Profits are climbing back above 25%.", DialogueManager.Speaker.Hawk);
+                QueueStatusDialogue("Profits are climbing.. not the highest, but not in bankruptcy territory.", DialogueManager.Speaker.Hawk);
             }
             else if (previousMoneyStatus <= 0.1f && currentStatus > 0.1f)
             {
-                QueueStatusDialogue("We're out of immediate danger, but keep watching the numbers.", DialogueManager.Speaker.Hawk);
+                QueueStatusDialogue("Close call buddy, but keep watching those numbers.", DialogueManager.Speaker.Hawk);
             }
         }
 
@@ -533,9 +538,9 @@ public class GenerateTask : MonoBehaviour
                 QueueStatusDialogue("Boss please, we can't keep working like this...", DialogueManager.Speaker.Mouse);
             }
 
-            else if (previousMoralsStatus >= 0.25f && currentStatus < 0.25f)
+            if (previousMoralsStatus >= 0.25f && currentStatus < 0.25f)
             {
-                QueueStatusDialogue("Hey boss, I've been working for a while now, I'd like a breather anytime now...", DialogueManager.Speaker.Mouse);
+                QueueStatusDialogue("Hey boss, I've been working for a while, I'd like a breather anytime now...", DialogueManager.Speaker.Mouse);
             }
         }
         else if (currentStatus > previousMoralsStatus)
@@ -546,7 +551,7 @@ public class GenerateTask : MonoBehaviour
             }
             else if (previousMoralsStatus <= 0.25f && currentStatus > 0.25f)
             {
-                QueueStatusDialogue("Thanks for listening, boss. Things are getting better.", DialogueManager.Speaker.Mouse);
+                QueueStatusDialogue("Thanks for listening, boss. Things are getting better around here.", DialogueManager.Speaker.Mouse);
             }
             else if (previousMoralsStatus <= 0.1f && currentStatus > 0.1f)
             {
@@ -555,6 +560,37 @@ public class GenerateTask : MonoBehaviour
         }
         previousMoralsStatus = currentStatus;
 
+    }
+
+    private IEnumerator QueueDayStartTutorialAfterDisplay()
+    {
+        while (dayCanvas != null && dayCanvas.activeSelf)
+        {
+            yield return null;
+        }
+
+        switch (currentDay)
+        {
+            case 2:
+                QueueStatusDialogue("Heya boss! Do you mind sending more mice to meetings? It's very lonely talking to myself.", DialogueManager.Speaker.Mouse);
+                QueueStatusDialogue("You've been sitting in meetings by yourself?", DialogueManager.Speaker.Frog);
+                QueueStatusDialogue("Yeah... it gets lonely in there. Maybe today you can send a few more mice?", DialogueManager.Speaker.Mouse);
+                QueueStatusDialogue("I suspect tomorrow's meetings will need yet even more...", DialogueManager.Speaker.Frog);
+                break;
+            case 4:
+                QueueStatusDialogue("You're doing well if you've gotten this far, recruit.", DialogueManager.Speaker.Hawk);
+                QueueStatusDialogue("New orders from HawkQuarters say that our branch has been too relaxed lately.", DialogueManager.Speaker.Hawk);
+                QueueStatusDialogue("So from here on out, tasks have higher requirements to complete.", DialogueManager.Speaker.Hawk);
+                QueueStatusDialogue("Just a small change, but keep an eye on the skill requirements. Good luck!", DialogueManager.Speaker.Hawk);
+                break;
+            case 5:
+                QueueStatusDialogue("It's pizza party day! Everyone has to join in to relax for a bit on company funds!", DialogueManager.Speaker.Mouse);
+                QueueStatusDialogue("Hey, wait, I don't remember approving th-", DialogueManager.Speaker.Hawk);
+                QueueStatusDialogue("Don't worry, they'll be back at work as soon as the pizza's gone.", DialogueManager.Speaker.Frog);
+                QueueStatusDialogue("Awwwweee..", DialogueManager.Speaker.Mouse);
+                QueueStatusDialogue("They better be.", DialogueManager.Speaker.Hawk);
+                break;
+        }
     }
 
     private void ApplyDayStartSliderCaps()
@@ -751,7 +787,7 @@ public class GenerateTask : MonoBehaviour
         }
         else
         {
-            statusLine = "Eh, an uneven day. Keep balancing profits with the team's morale.";
+            statusLine = "Not bad but your priorities seem imbalanced. Keep balancing profits with the team's morale.";
         }
 
         return $"It's day {currentDay}, and your review score for the day is... {score}/100. {statusLine}";

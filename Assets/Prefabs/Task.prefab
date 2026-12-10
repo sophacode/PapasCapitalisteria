@@ -1254,7 +1254,7 @@ MonoBehaviour:
   secondsToFailUnstaffed: 45
   moneyIncreasePerCompletedTask: 0.1
   moralsDecreasePerCompletedTask: 0.1
-  destroyDelayAfterCompletion: 3
+  destroyDelayAfterCompletion: 0.5
 --- !u!1 &8284283757648785444
 GameObject:
   m_ObjectHideFlags: 0
