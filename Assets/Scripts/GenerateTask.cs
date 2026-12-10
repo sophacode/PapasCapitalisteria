@@ -82,8 +82,10 @@ public class GenerateTask : MonoBehaviour
     private bool gameCompleted;
     private bool pizzaPartySpawned;
     private bool firstMissedTaskDialogueShown;
+    private bool dayTimerPaused;
     private TextMeshProUGUI dayLabel;
     private Coroutine dayDisplayCoroutine;
+    private float dayTimerPausedAt;
     private float previousMoneyStatus;
     private float previousMoralsStatus;
 
@@ -97,6 +99,7 @@ public class GenerateTask : MonoBehaviour
 
     private void Start()
     {
+        dayStartedAt = Time.time;
         InitializeDayDisplay();
         previousMoneyStatus = GetSliderStatus(moneySlider);
         previousMoralsStatus = GetSliderStatus(moralsSlider);
@@ -110,7 +113,6 @@ public class GenerateTask : MonoBehaviour
             moralsSlider.onValueChanged.AddListener(OnMoralsSliderChanged);
         }
 
-        dayStartedAt = Time.time;
         hadTasksOnScreen = SpawnTask();
         taskSpawningCoroutine = StartCoroutine(SpawnTasksAutomatically());
     }
@@ -152,7 +154,7 @@ public class GenerateTask : MonoBehaviour
             return;
         }
 
-        float dayElapsed = Time.time - dayStartedAt;
+        float dayElapsed = GetDayElapsedTime();
         if (!taskGenerationStopped && dayElapsed >= DayDurationSeconds)
         {
             StopTaskGeneration();
@@ -200,7 +202,7 @@ public class GenerateTask : MonoBehaviour
             yield return new WaitForSeconds(Random.Range(
                 currentMinimumTaskSpawnDelay,
                 currentMinimumTaskSpawnDelay + TaskSpawnDelayRange));
-            if (Time.time - dayStartedAt >= DayDurationSeconds)
+            if (GetDayElapsedTime() >= DayDurationSeconds)
             {
                 StopTaskGeneration();
                 dayEnding = true;
@@ -348,7 +350,7 @@ public class GenerateTask : MonoBehaviour
             skillName.text = GetSkillDisplayName(taskDefinition.RelevantSkills);
             if (taskDefinition.Name == "go to meeting")
             {
-                skillName.text += "\n<b>2+ workers needed!</b>";
+                skillName.text += $"\n<b>{requiredEmployeeCount}+ workers needed!</b>";
             }
         }
 
@@ -489,19 +491,14 @@ public class GenerateTask : MonoBehaviour
     private void OnMoralsSliderChanged(float value)
     {
         float currentStatus = Mathf.InverseLerp(moralsSlider.minValue, moralsSlider.maxValue, value);
-        bool isDecreasing = currentStatus < previousMoralsStatus;
-        bool isIncreasing = currentStatus > previousMoralsStatus;
-
-        if (isDecreasing)
+        if (previousMoralsStatus >= 0.1f && currentStatus < 0.1f)
         {
-            if (previousMoralsStatus >= 0.1f && currentStatus < 0.1f)
-            {
-                QueueStatusDialogue("Boss please, we can't keep working like this...", DialogueManager.Speaker.Mouse);
-            }
-            else if (previousMoralsStatus >= 0.25f && currentStatus < 0.25f)
-            {
-                QueueStatusDialogue("What happened to 'Just this once'?! I need a break at some point!", DialogueManager.Speaker.Mouse);
-            }
+            QueueStatusDialogue("Boss please, we can't keep working like this...", DialogueManager.Speaker.Mouse);
+        }
+
+        if (previousMoralsStatus >= 0.25f && currentStatus < 0.25f)
+        {
+            QueueStatusDialogue("Hey boss, I've been working for a while now, I'd like a breather anytime now...", DialogueManager.Speaker.Mouse);
         }
         else if (isIncreasing && previousMoralsStatus <= 0.75f && currentStatus > 0.75f)
         {
@@ -603,6 +600,7 @@ public class GenerateTask : MonoBehaviour
             return;
         }
 
+        PauseDayTimer();
         dayCanvas.SetActive(true);
         if (dayLabel != null && currentDay >= 1 && currentDay <= DayNames.Length)
         {
@@ -625,7 +623,41 @@ public class GenerateTask : MonoBehaviour
             dayCanvas.SetActive(false);
         }
 
+        ResumeDayTimer();
         dayDisplayCoroutine = null;
+    }
+
+    private void PauseDayTimer()
+    {
+        if (dayTimerPaused)
+        {
+            return;
+        }
+
+        dayTimerPaused = true;
+        dayTimerPausedAt = Time.time;
+    }
+
+    private void ResumeDayTimer()
+    {
+        if (!dayTimerPaused)
+        {
+            return;
+        }
+
+        dayStartedAt += Time.time - dayTimerPausedAt;
+        dayTimerPaused = false;
+    }
+
+    private float GetDayElapsedTime()
+    {
+        float elapsed = Time.time - dayStartedAt;
+        if (dayTimerPaused)
+        {
+            elapsed -= Time.time - dayTimerPausedAt;
+        }
+
+        return Mathf.Max(0f, elapsed);
     }
 
     private string GetDayResultDialogue(float moneyStatus, float moralsStatus, int score)

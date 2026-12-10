@@ -24,6 +24,7 @@ public class EndGame : MonoBehaviour
     private void Start()
     {
         Time.timeScale = 1f;
+        AudioManager.PauseBackgroundMusic();
         if (!endingConfigured)
         {
             endingWasWon = false;
@@ -48,6 +49,7 @@ public class EndGame : MonoBehaviour
 
     private static void ReturnToMainMenu()
     {
+        AudioManager.ResumeBackgroundMusic();
         SceneManager.LoadScene(MainMenuSceneName);
     }
 }

@@ -92,6 +92,7 @@ public class DialogueManager : MonoBehaviour
     private bool dialogueActive;
     private bool isTyping;
     private bool usingDialogueSequence;
+    private bool invalidTaskAssignmentDialogueShown;
     private DialogueLine[] activeDialogueLines;
     private Action dialogueSequenceCompleted;
 
@@ -360,6 +361,17 @@ public class DialogueManager : MonoBehaviour
 
         usingDialogueSequence = false;
         DisplayDialogue(line);
+    }
+
+    public void ShowInvalidTaskAssignmentDialogueOnce()
+    {
+        if (invalidTaskAssignmentDialogueShown)
+        {
+            return;
+        }
+
+        invalidTaskAssignmentDialogueShown = true;
+        QueueDialogue("Boss, I'm not qualified for this, find another mouse.", Speaker.Mouse);
     }
 
     private void DisplayDialogue(DialogueLine line)
