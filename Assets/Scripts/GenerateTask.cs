@@ -345,6 +345,10 @@ public class GenerateTask : MonoBehaviour
         else
         {
             skillName.text = GetSkillDisplayName(taskDefinition.RelevantSkills);
+            if (taskDefinition.Name == "go to meeting")
+            {
+                skillName.text += "\n<b>2+ workers needed!</b>";
+            }
         }
 
         tasksSpawned = nextTaskNumber;
@@ -610,26 +614,26 @@ public class GenerateTask : MonoBehaviour
         string statusLine;
         if (moneyStatus >= 0.75f && moralsStatus >= 0.75f)
         {
-            statusLine = "Strong profits and a motivated team. Excellent work.";
+            statusLine = "Strong profits and a motivated team. Excellent job - I knew you were a good choice.";
         }
         else if (moneyStatus >= 0.75f && moralsStatus <= 0.35f)
         {
-            statusLine = "Profits are up, but the mice are worn down. We need to improve morale.";
+            statusLine = "Profits are up, but the mice say they're a bit worn down. You might need to give them a break sometimes.";
         }
         else if (moneyStatus <= 0.35f && moralsStatus >= 0.75f)
         {
-            statusLine = "The team is doing well, but profits need attention tomorrow.";
+            statusLine = "Not bad. Your team is doing well, but remember, profits are everything too.";
         }
         else if (moneyStatus <= 0.35f && moralsStatus <= 0.35f)
         {
-            statusLine = "A rough day. Both profits and morale need serious work.";
+            statusLine = "Oof, looks like a rough day. Both profits and morale need serious work, or you're out.";
         }
         else
         {
-            statusLine = "An uneven day. Keep balancing profits with the team's morale.";
+            statusLine = "Eh, an uneven day. Keep balancing profits with the team's morale.";
         }
 
-        return $"Day {currentDay} results: {score}/100. {statusLine}";
+        return $"It's day {currentDay}, and your review score for the day is... {score}/100. {statusLine}";
     }
 
     private static float GetSliderStatus(Slider slider)
