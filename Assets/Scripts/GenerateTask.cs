@@ -489,16 +489,21 @@ public class GenerateTask : MonoBehaviour
     private void OnMoralsSliderChanged(float value)
     {
         float currentStatus = Mathf.InverseLerp(moralsSlider.minValue, moralsSlider.maxValue, value);
-        if (previousMoralsStatus >= 0.1f && currentStatus < 0.1f)
-        {
-            QueueStatusDialogue("Boss please, we can't keep working like this...", DialogueManager.Speaker.Mouse);
-        }
+        bool isDecreasing = currentStatus < previousMoralsStatus;
+        bool isIncreasing = currentStatus > previousMoralsStatus;
 
-        if (previousMoralsStatus >= 0.25f && currentStatus < 0.25f)
+        if (isDecreasing)
         {
-            QueueStatusDialogue("What happened to 'Just this once'?! I need a break at some point!", DialogueManager.Speaker.Mouse);
+            if (previousMoralsStatus >= 0.1f && currentStatus < 0.1f)
+            {
+                QueueStatusDialogue("Boss please, we can't keep working like this...", DialogueManager.Speaker.Mouse);
+            }
+            else if (previousMoralsStatus >= 0.25f && currentStatus < 0.25f)
+            {
+                QueueStatusDialogue("What happened to 'Just this once'?! I need a break at some point!", DialogueManager.Speaker.Mouse);
+            }
         }
-        else if (previousMoralsStatus <= 0.75f && currentStatus > 0.75f)
+        else if (isIncreasing && previousMoralsStatus <= 0.75f && currentStatus > 0.75f)
         {
             QueueStatusDialogue("The office is so lively! Hawk Resources is gonna love this.", DialogueManager.Speaker.Hawk);
         }
