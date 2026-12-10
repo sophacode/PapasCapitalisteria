@@ -13,6 +13,8 @@ public class GenerateTask : MonoBehaviour
     private const float MinimumTaskSpawnDelay = 3f;
     private const float InitialTaskSpawnDelay = 15f;
     private const float TaskSpawnDelayReductionPerRound = 2f;
+    private const float FirstRoundHireTaskProbability = 0.25f;
+    private const float LastRoundHireTaskProbability = 0.1f;
     private const float DayDurationSeconds = 120f;
     private const int MaximumDayCount = 5;
     private const float DayDisplayDurationSeconds = 3f;
@@ -257,9 +259,13 @@ public class GenerateTask : MonoBehaviour
 
         int nextTaskNumber = tasksSpawned + 1;
         int activeEmployeeCount = GenerateEmployee.GetActiveEmployeeCount();
-        bool isHireMouseTask = currentDay == 1 &&
-            activeEmployeeCount < GenerateEmployee.MaximumEmployeeCount &&
-            nextTaskNumber % 5 == 0;
+        float roundProgress = (currentDay - 1f) / (MaximumDayCount - 1f);
+        float hireTaskProbability = Mathf.Lerp(
+            FirstRoundHireTaskProbability,
+            LastRoundHireTaskProbability,
+            roundProgress);
+        bool isHireMouseTask = activeEmployeeCount < GenerateEmployee.MaximumEmployeeCount &&
+            Random.value < hireTaskProbability;
         if (isHireMouseTask && employeeGenerator == null)
         {
             employeeGenerator = FindAnyObjectByType<GenerateEmployee>();

@@ -7,6 +7,13 @@ using UnityEngine.UI;
 public class TaskCompletion : MonoBehaviour
 {
     private static int nextAudioTaskId;
+    private static int interruptedBreakCount;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetInterruptedBreakCount()
+    {
+        interruptedBreakCount = 0;
+    }
 
     private const string CompletionScaleName = "CompletionScale";
     private const string CompletionTextName = "TaskCompleteText";
@@ -223,7 +230,12 @@ public class TaskCompletion : MonoBehaviour
                 moneySlider.value + moneyIncreasePerCompletedTask,
                 moneySlider.minValue,
                 moneySlider.maxValue);
-            DecreaseMorals(moralsDecreasePerCompletedTask);
+            int completedTaskDamageStages = interruptedBreakCount / 5;
+            if (completedTaskDamageStages > 0)
+            {
+                DecreaseMorals(completedTaskDamageStages * moralsDecreasePerCompletedTask);
+            }
+
             Action fullBreakReward = CreateFullBreakReward();
             foreach (EmployeeSlot slot in employeeSlots)
             {
@@ -312,6 +324,12 @@ public class TaskCompletion : MonoBehaviour
 
     private void QueueBreakInterruptedDialogue()
     {
+        interruptedBreakCount++;
+        if (interruptedBreakCount != 1 && interruptedBreakCount != 5 && interruptedBreakCount != 10)
+        {
+            return;
+        }
+
         DialogueManager dialogueManager = FindAnyObjectByType<DialogueManager>();
         if (dialogueManager == null)
         {
@@ -319,12 +337,35 @@ public class TaskCompletion : MonoBehaviour
             return;
         }
 
-        dialogueManager.QueueDialogue("Ummm... I'm on break right now, but hey, you're the boss..", DialogueManager.Speaker.Mouse);
-        dialogueManager.QueueDialogue("Just this once, Mr Mouse. Helping the company now will benefit us all.", DialogueManager.Speaker.Frog);
-        dialogueManager.QueueDialogue("Once? The last guy got fired because it was never 'just once'.", DialogueManager.Speaker.Mouse);
-        dialogueManager.QueueDialogue("The morale dropped so low most of us quit.", DialogueManager.Speaker.Mouse);
-        dialogueManager.QueueDialogue("Ah, I see. I'll do my best to keep all of your morale up.", DialogueManager.Speaker.Frog);
-        dialogueManager.QueueDialogue("Helping you helps (me/us/the company).", DialogueManager.Speaker.Frog);
+        if (interruptedBreakCount == 1)
+        {
+            dialogueManager.QueueDialogue("Ummm... I'm on break right now, but hey, you're the boss..", DialogueManager.Speaker.Mouse);
+            dialogueManager.QueueDialogue("Just this once, Mr Mouse. Helping the company now will benefit us all.", DialogueManager.Speaker.Frog);
+            dialogueManager.QueueDialogue("Once? The last guy got fired because it was never 'just once'.", DialogueManager.Speaker.Mouse);
+            dialogueManager.QueueDialogue("The morale dropped so low most of us quit.", DialogueManager.Speaker.Mouse);
+            dialogueManager.QueueDialogue("Ah, I see. I'll do my best to keep all of your morale up.", DialogueManager.Speaker.Frog);
+            dialogueManager.QueueDialogue("Helping you helps me.", DialogueManager.Speaker.Frog);
+        }
+        else if (interruptedBreakCount == 5)
+        {
+            dialogueManager.QueueDialogue("You said this was just once. I've been pulled off break four more times since then.", DialogueManager.Speaker.Mouse);
+            dialogueManager.QueueDialogue("You're right. I shouldn't keep asking you to give up your rest.", DialogueManager.Speaker.Frog);
+            dialogueManager.QueueDialogue("Then please let me finish my break this time.", DialogueManager.Speaker.Mouse);
+            dialogueManager.QueueDialogue("I will. You deserve that time.", DialogueManager.Speaker.Frog);
+        }
+        else if (interruptedBreakCount == 10)
+        {
+            dialogueManager.QueueDialogue("Ten times now. I don't believe your promises about my breaks anymore.", DialogueManager.Speaker.Mouse);
+            dialogueManager.QueueDialogue("I understand. I've let you down, and I'm sorry.", DialogueManager.Speaker.Frog);
+            dialogueManager.QueueDialogue("Sorry won't give us our rest back. Show us you mean it.", DialogueManager.Speaker.Mouse);
+            dialogueManager.QueueDialogue("I will. From now on, your breaks are yours.", DialogueManager.Speaker.Frog);
+        }
+        else if (interruptedBreakCount == 15)
+        {
+            dialogueManager.QueueDialogue("Ugh, this guy is just as bad as the last one.", DialogueManager.Speaker.Mouse);
+            dialogueManager.QueueDialogue("Always makes these promises of giving us our breaks and never actually gives them to us.", DialogueManager.Speaker.Mouse);
+            dialogueManager.QueueDialogue("I don't know if I am going to be able to work in such a toxic environment for much longer.", DialogueManager.Speaker.Mouse);
+        }
     }
 
     private Action CreateFullBreakReward()
