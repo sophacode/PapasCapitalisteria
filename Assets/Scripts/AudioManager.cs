@@ -167,6 +167,16 @@ public class AudioManager : MonoBehaviour
         if (Instance != null) Instance.SetTaskWorkLoopInternal(taskId, isWorking);
     }
 
+    public static void PauseBackgroundMusic()
+    {
+        if (Instance != null) Instance.backgroundMusicSource?.Pause();
+    }
+
+    public static void ResumeBackgroundMusic()
+    {
+        if (Instance != null) Instance.backgroundMusicSource?.UnPause();
+    }
+
     public static void PlayDialogueVoice(DialogueManager.Speaker speaker)
     {
         if (Instance != null) Instance.PlayDialogueVoiceInternal(speaker);

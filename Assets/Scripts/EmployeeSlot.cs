@@ -33,6 +33,16 @@ public class EmployeeSlot : MonoBehaviour, IDropHandler
         {
             AudioManager.Play(SoundEffect.IncorrectPlacement);
             card.ReturnToHome();
+            DialogueManager dialogueManager = FindAnyObjectByType<DialogueManager>();
+            if (dialogueManager == null)
+            {
+                Debug.LogWarning("No DialogueManager found to show invalid task assignment guidance.", this);
+            }
+            else
+            {
+                dialogueManager.ShowInvalidTaskAssignmentDialogueOnce();
+            }
+
             return;
         }
 

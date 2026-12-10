@@ -187,6 +187,7 @@ public class TaskCompletion : MonoBehaviour
         }
 
         float progressBeforeUpdate = progressSlider.value;
+        float redProgressBeforeUpdate = redProgress;
         float progressPerSecond = employeeWorkRate / secondsToCompleteWithOneSlot;
         if (employeeWorkRate > 0f)
         {
@@ -213,10 +214,10 @@ public class TaskCompletion : MonoBehaviour
         }
 
         redFillRect.anchorMax = new Vector2(redProgress, 1f);
-        bool isMakingProgress = employeeWorkRate > 0f &&
-            progressSlider.value < progressSlider.maxValue &&
-            progressSlider.value > progressBeforeUpdate;
-        AudioManager.SetTaskWorkLoop(audioTaskId, isMakingProgress);
+        bool isTaskProgressChanging =
+            !Mathf.Approximately(progressSlider.value, progressBeforeUpdate) ||
+            !Mathf.Approximately(redProgress, redProgressBeforeUpdate);
+        AudioManager.SetTaskWorkLoop(audioTaskId, isTaskProgressChanging);
 
         if (progressSlider.value >= progressSlider.maxValue && !taskCompleted)
         {
@@ -369,7 +370,7 @@ public class TaskCompletion : MonoBehaviour
             dialogueManager.QueueDialogue("Once? The last guy got fired because it was never 'just once'.", DialogueManager.Speaker.Mouse);
             dialogueManager.QueueDialogue("The morale dropped so low most of us quit.", DialogueManager.Speaker.Mouse);
             dialogueManager.QueueDialogue("Ah, I see. I'll do my best to keep all of your morale up.", DialogueManager.Speaker.Frog);
-            dialogueManager.QueueDialogue("Helping you helps me.", DialogueManager.Speaker.Frog);
+            dialogueManager.QueueDialogue("Helping you helps me after all.", DialogueManager.Speaker.Frog);
         }
         else if (interruptedBreakCount == 5)
         {
