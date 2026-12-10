@@ -72,9 +72,10 @@ public class DialogueManager : MonoBehaviour
         new DialogueLine("What's all the paper on my desk?", Speaker.Frog),
         new DialogueLine("Oh them? Just some rats. They're all yours to throw at each of those tasks", Speaker.Hawk),
         new DialogueLine("THROW THEM?", Speaker.Frog),
-        new DialogueLine("No, not literally of course. Drag and drop them...", Speaker.Hawk),
+        new DialogueLine("No, not literally of course. Drag and drop them...", Speaker.Hawk,  dimEmployees: false),
         new DialogueLine("Actually, come take a look at the papers. The + and - symbols next to each skill show which types of tasks each of the mice are able to do.", Speaker.Hawk, dimEmployees: false),
-        new DialogueLine("So a mouse good at pepol, can only be assigned to pepol related tasks.", Speaker.Hawk),
+        new DialogueLine("So a mouse good at pepol, can only be assigned to pepol related tasks.", Speaker.Hawk, dimEmployees: false),
+        new DialogueLine("And the more + symbols there are, the faster they can complete the task.", Speaker.Hawk, dimEmployees: false),
         new DialogueLine("Ahhh, I see. Thanks for your help.", Speaker.Frog),
         new DialogueLine("No problem. Just keep our profits up and you'll do just fine.", Speaker.Hawk)
     };

@@ -364,7 +364,7 @@ public class TaskCompletion : MonoBehaviour
         {
             dialogueManager.QueueDialogue("Ugh, this guy is just as bad as the last one.", DialogueManager.Speaker.Mouse);
             dialogueManager.QueueDialogue("Always makes these promises of giving us our breaks and never actually gives them to us.", DialogueManager.Speaker.Mouse);
-            dialogueManager.QueueDialogue("I don't know if I am going to be able to work in such a toxic environment for much longer.", DialogueManager.Speaker.Mouse);
+            dialogueManager.QueueDialogue("I don't know if I can work in such a toxic environment for much longer.", DialogueManager.Speaker.Mouse);
         }
     }
 
