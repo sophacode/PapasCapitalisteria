@@ -232,10 +232,22 @@ public class TaskCompletion : MonoBehaviour
             AudioManager.Play(SoundEffect.TaskCompleted);
             progressFillImage.color = new Color(1f, 0.75f, 0.1f, 1f);
             completionText.gameObject.SetActive(true);
-            moneySlider.value = Mathf.Clamp(
-                moneySlider.value + moneyIncreasePerCompletedTask,
-                moneySlider.minValue,
-                moneySlider.maxValue);
+            if (isPizzaPartyTask)
+            {
+                Image moneyLossFlash = ApplyMissedTaskMoneyPenalty();
+                if (moneyLossFlash != null)
+                {
+                    StartCoroutine(FlashMoneyLoss(moneyLossFlash));
+                }
+            }
+            else
+            {
+                moneySlider.value = Mathf.Clamp(
+                    moneySlider.value + moneyIncreasePerCompletedTask,
+                    moneySlider.minValue,
+                    moneySlider.maxValue);
+            }
+
             int completedTaskDamageStages = interruptedBreakCount / 5;
             if (completedTaskDamageStages > 0)
             {
@@ -276,29 +288,13 @@ public class TaskCompletion : MonoBehaviour
         if (redProgress >= 1f && employeeWorkRate <= 0f)
         {
             taskFailed = true;
+            taskSpawner?.NotifyTaskMissed();
             taskSpawner?.EnsureTaskAvailable(this);
             AudioManager.Play(SoundEffect.TaskFailed);
             failureText.gameObject.SetActive(true);
-            if (moneySlider == null)
-            {
-                Debug.LogError("TaskCompletion requires MoneySlider to apply the failure penalty.", this);
-            }
-            else
-            {
-                float previousMoneyValue = moneySlider.value;
-                float reducedMoneyValue = Mathf.Clamp(
-                    previousMoneyValue -
-                    (moneySlider.maxValue - moneySlider.minValue) * FailedTaskMoneyLossFraction,
-                    moneySlider.minValue,
-                    moneySlider.maxValue);
-                moneySlider.value = reducedMoneyValue;
-                StartCoroutine(FlashFailureThenDestroy(
-                    GetAssignedEmployeeCards(),
-                    CreateLossFlash(moneySlider, previousMoneyValue, reducedMoneyValue)));
-                return;
-            }
-
-            StartCoroutine(FlashFailureThenDestroy(GetAssignedEmployeeCards(), null));
+            Image moneyLossFlash = ApplyMissedTaskMoneyPenalty();
+            StartCoroutine(FlashFailureThenDestroy(GetAssignedEmployeeCards(), moneyLossFlash));
+            return;
         }
 
         if ((moneySlider.value > 0.75f && moralsSlider.value > 0.75f) || (moneySlider.value + moralsSlider.value > 1.5f))
@@ -331,6 +327,24 @@ public class TaskCompletion : MonoBehaviour
             moralsSlider.value - Mathf.Max(MinimumMoralsDeduction, amount),
             moralsSlider.minValue,
             moralsSlider.maxValue);
+    }
+
+    private Image ApplyMissedTaskMoneyPenalty()
+    {
+        if (moneySlider == null)
+        {
+            Debug.LogError("TaskCompletion requires MoneySlider to apply the missed-task penalty.", this);
+            return null;
+        }
+
+        float previousMoneyValue = moneySlider.value;
+        float reducedMoneyValue = Mathf.Clamp(
+            previousMoneyValue -
+            (moneySlider.maxValue - moneySlider.minValue) * FailedTaskMoneyLossFraction,
+            moneySlider.minValue,
+            moneySlider.maxValue);
+        moneySlider.value = reducedMoneyValue;
+        return CreateLossFlash(moneySlider, previousMoneyValue, reducedMoneyValue);
     }
 
     private void QueueBreakInterruptedDialogue()
@@ -401,24 +415,9 @@ public class TaskCompletion : MonoBehaviour
         DraggableCard[] employeesToWaitFor,
         Image moneyLossFlash)
     {
-        float elapsed = 0f;
-        bool showRed = true;
-
-        while (elapsed < FailureFlashDuration)
-        {
-            if (moneyLossFlash != null)
-            {
-                moneyLossFlash.color = showRed ? Color.red : Color.clear;
-            }
-
-            yield return new WaitForSeconds(FailureFlashInterval);
-            elapsed += FailureFlashInterval;
-            showRed = !showRed;
-        }
-
         if (moneyLossFlash != null)
         {
-            Destroy(moneyLossFlash.gameObject);
+            yield return FlashMoneyLoss(moneyLossFlash);
         }
 
         while (HasEmployeeBeingDragged(employeesToWaitFor))
@@ -428,6 +427,22 @@ public class TaskCompletion : MonoBehaviour
 
         ReturnEmployeesToHome();
         Destroy(gameObject);
+    }
+
+    private IEnumerator FlashMoneyLoss(Image moneyLossFlash)
+    {
+        float elapsed = 0f;
+        bool showRed = true;
+
+        while (elapsed < FailureFlashDuration)
+        {
+            moneyLossFlash.color = showRed ? Color.red : Color.clear;
+            yield return new WaitForSeconds(FailureFlashInterval);
+            elapsed += FailureFlashInterval;
+            showRed = !showRed;
+        }
+
+        Destroy(moneyLossFlash.gameObject);
     }
 
     private Image CreateLossFlash(Slider moneySlider, float previousValue, float reducedValue)
