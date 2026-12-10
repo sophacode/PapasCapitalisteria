@@ -17,6 +17,25 @@ public class EmployeeStats : MonoBehaviour
 {
     private const float SpeedMultiplierPerRank = 0.1f;
     private const float BreakOverlayAlpha = 0.45f;
+    private const float CvFontSize = 22f;
+
+    private static readonly string[] MouseNames =
+    {
+        "Sir Nicky Nicky",
+        "Rabies Ronnie",
+        "Crisp Ratt",
+        "Ratt Damon",
+        "Julius Cheeser",
+        "Nosfe Ratu",
+        "Tan Demaus",
+        "Rat Tata",
+        "Mickey Mawson",
+        "Michaela Mawson",
+        "Rattell Roan",
+        "Tomen Jerry",
+        "Remy Roux",
+        "Ras Tamaus"
+    };
 
     private System.Random rnd = new System.Random();
 
@@ -34,6 +53,9 @@ public class EmployeeStats : MonoBehaviour
 
     [SerializeField, Range(-3, 3)]
     private int breakLength = -3;
+
+    [SerializeField]
+    private TextMeshProUGUI employeeNameText;
 
     private TextMeshProUGUI cvText;
     private RawImage breakProgressOverlay;
@@ -87,6 +109,15 @@ public class EmployeeStats : MonoBehaviour
                (people > 0 ? 1 : 0) +
                (tech > 0 ? 1 : 0) +
                (breakLength > 0 ? 1 : 0) < 2) || efficiency == 0 || intelligence == 0 || people == 0 || tech == 0);
+
+        if (employeeNameText == null)
+        {
+            Debug.LogError("Employee card requires an employee name TextMeshProUGUI reference.", this);
+        }
+        else
+        {
+            employeeNameText.text = MouseNames[UnityEngine.Random.Range(0, MouseNames.Length)];
+        }
 
         UpdateCvText();
     }
@@ -160,6 +191,11 @@ public class EmployeeStats : MonoBehaviour
             return;
         }
 
+        cvText.fontSize = CvFontSize;
+        cvText.enableAutoSizing = false;
+        cvText.fontStyle = FontStyles.Normal;
+        cvText.alignment = TextAlignmentOptions.TopLeft;
+        cvText.textWrappingMode = TextWrappingModes.Normal;
         cvText.text = string.Format(
             "CV:\nefficieny {0}\nsmort {1}\npepol {2}\ntek skills {3}\nbrek lengt {4}",
             FormatStat(efficiency),

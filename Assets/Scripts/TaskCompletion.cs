@@ -50,7 +50,7 @@ public class TaskCompletion : MonoBehaviour
     private float moralsIncreasePerFullBreak = 0.05f;
 
     [SerializeField, Min(0f)]
-    private float destroyDelayAfterCompletion = 0.75f;
+    private float destroyDelayAfterCompletion = 0.5f;
 
     private EmployeeSlot[] employeeSlots;
     private Slider progressSlider;
@@ -616,6 +616,7 @@ public class TaskCompletion : MonoBehaviour
     private IEnumerator DestroyAfterOutcomeDelay(DraggableCard[] employeesToWaitFor)
     {
         yield return new WaitForSeconds(destroyDelayAfterCompletion);
+        completionText.gameObject.SetActive(false);
         while (HasEmployeeBeingDragged(employeesToWaitFor))
         {
             yield return null;
