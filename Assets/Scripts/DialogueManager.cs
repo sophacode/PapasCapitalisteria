@@ -255,7 +255,9 @@ public class DialogueManager : MonoBehaviour
             {
                 new DialogueLine("Five days in the upper management office. I never thought I'd make it this far.", Speaker.Frog),
                 new DialogueLine("You kept the company running. Final profits: " + moneyPercent + ". Team morale: " + moralsPercent + ".", Speaker.Hawk),
-                new DialogueLine("Maybe this place isn't so different from the pond after all.", Speaker.Frog)
+                new DialogueLine("Maybe this place isn't so different from the pond after all.", Speaker.Frog),
+                new DialogueLine("You got the good ending! Congratulations, hope you enjoyed the game <3", Speaker.None),
+                new DialogueLine("Press [Space] to head back to the main menu.", Speaker.None)
             };
         }
         else
@@ -273,7 +275,8 @@ public class DialogueManager : MonoBehaviour
                 new DialogueLine("I'm afraid for you there won't be a next time.", Speaker.Hawk),
                 new DialogueLine("No...", Speaker.Frog),
                 new DialogueLine("We are going to have to let you go.", Speaker.Hawk),
-                new DialogueLine("NOOOOOOOOOOOOOOOOOOO!", Speaker.Frog)
+                new DialogueLine("NOOOOOOOOOOOOOOOOOOO!", Speaker.Frog),
+                new DialogueLine("You got the bad ending. Press [Space] to head back to the main menu and try again...", Speaker.None)
             };
         }
 
